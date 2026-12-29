@@ -54,7 +54,7 @@ static int update(UPDATE_FUNC_ARGS)
 	else if (parts[i].tmp<0) parts[i].tmp = 0;
 	int faraday = sim->faraday_map[y / CELL][x / CELL];
 	if (parts[i].tmp2)
-		faraday += 100;
+		faraday += MAX_FARADAY_DIVISIONS;
 
 	for (auto rx = -1; rx <= 1; rx++)
 	{

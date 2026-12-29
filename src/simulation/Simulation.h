@@ -24,8 +24,8 @@
 #include <optional>
 
 constexpr int CHANNELS = int(MAX_TEMP - 73) / 100 + 2;
-constexpr int MAX_FARADAY_DIVISIONS = 100;
-constexpr int MAX_TMP2_CHANNELS = 100;
+constexpr int MAX_FARADAY_DIVISIONS = 8;
+constexpr int MAX_TMP2_CHANNELS = 8;
 constexpr int FARADAY_CHANNELS = MAX_FARADAY_DIVISIONS + MAX_TMP2_CHANNELS;
 constexpr int DENSITY_CELL = 4;
 
