@@ -38,7 +38,7 @@ public:
 	std::vector<Circuit> circuits;
 
 	std::vector<Particle> PortalParticles;
-	std::vector<int> WirelessData;
+	std::vector<unsigned char> WirelessData;
 	std::vector<playerst> players;
 	std::vector<fighterst> fighters;
 	std::vector<sign> signs;

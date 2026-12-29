@@ -165,8 +165,8 @@ public:
 	int lightningRecreate = 0;
 	bool gravWallChanged = false;
 
-	Particle portalp[CHANNELS][8][80];
-	int wireless[CHANNELS][2];
+	Particle portalp[FARADAY_CHANNELS * CHANNELS][8][80];
+	unsigned char wireless[FARADAY_CHANNELS][CHANNELS];
 
 	int CGOL = 0;
 	int GSPEED = 1;

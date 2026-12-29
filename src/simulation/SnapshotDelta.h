@@ -64,7 +64,7 @@ struct SnapshotDelta
 
 
 	HunkVector<uint32_t> PortalParticles;
-	HunkVector<int> WirelessData;
+	HunkVector<unsigned char> WirelessData;
 	HunkVector<uint32_t> players;
 	HunkVector<uint32_t> fighters;
 	SingleDiff<std::vector<sign>> signs;
