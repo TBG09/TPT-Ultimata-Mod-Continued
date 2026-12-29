@@ -4174,9 +4174,9 @@ void Simulation::BeforeSim(bool willUpdate)
 		RecalculateFaraday();
 
 		// spawn STKM and STK2
-		if (!player.spwn && player.spawnID >= 0)
+		if (!player.spwn && player.spawnID >= 0 && parts[player.spawnID].type == PT_SPAWN)
 			player.stkmID = create_part(-1, (int)parts[player.spawnID].x, (int)parts[player.spawnID].y, PT_STKM);
-		if (!player2.spwn && player2.spawnID >= 0)
+		if (!player2.spwn && player2.spawnID >= 0 && parts[player2.spawnID].type == PT_SPAWN2)
 			player2.stkmID = create_part(-1, (int)parts[player2.spawnID].x, (int)parts[player2.spawnID].y, PT_STKM2);
 		// particle update happens right after this function (called separately)
 	}

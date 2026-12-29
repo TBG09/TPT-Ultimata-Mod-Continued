@@ -17,8 +17,8 @@ struct playerst
 	unsigned int frames; // frames since last particle spawn (for LIGH), and shield strength (for SHLD)
 	bool rocketBoots;
 	bool fan;
-	int spawnID;         //id of the SPWN particle that spawns it
-	int stkmID;          //id of actual STKM particle
+	int spawnID = -1;    //id of the SPWN particle that spawns it
+	int stkmID = -1;     //id of actual STKM particle
 	int gaitState;       // current state of the gait cycle
 	int gaitTimer;       // timer used to switch between gait states
 	bool jumpAllowed;
