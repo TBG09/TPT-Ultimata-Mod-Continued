@@ -13,6 +13,7 @@
 
 # Build files
 build*/*
+release/
 *.o
 *.exe
 *.dmg
