@@ -6,7 +6,7 @@ void Element::Element_ISOZ()
 {
 	Identifier = "DEFAULT_PT_ISOZ";
 	Name = "ISOZ";
-	Colour = PIXPACK(0xAA30D0);
+	Colour = 0xAA30D0_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -32,14 +32,14 @@ void Element::Element_ISOZ()
 	HeatConduct = 29;
 	Description = "Isotope-Z. Radioactive liquid, decays into photons when touching PHOT or under negative pressure.";
 
-	Properties = TYPE_LIQUID|PROP_NEUTPENETRATE;
+	Properties = TYPE_LIQUID | PROP_NEUTPENETRATE | PROP_PHOTPASS;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 160.0f;
-	LowTemperatureTransition = PT_ISZS;
+	LowTemperatureTransition = PT_ISZS; //@ ISOZ -> ISZS
 	HighTemperature = ITH;
 	HighTemperatureTransition = NT;
 
@@ -49,11 +49,12 @@ void Element::Element_ISOZ()
 static int update(UPDATE_FUNC_ARGS)
 {
 	float rr, rrr;
-	if (RNG::Ref().chance(1, 200) && RNG::Ref().chance(int(-4.0f * sim->pv[y/CELL][x/CELL]), 1000))
+	if (sim->rng.chance(1, 200) && sim->rng.chance(int(-4.0f * sim->pv[y/CELL][x/CELL]), 1000))
 	{
+		//@ ISOZ -> PHOT
 		sim->create_part(i, x, y, PT_PHOT);
-		rr = RNG::Ref().between(128, 355) / 127.0f;
-		rrr = RNG::Ref().between(0, 359) * 3.14159f / 180.0f;
+		rr = sim->rng.between(128, 355) / 127.0f;
+		rrr = sim->rng.between(0, 359) * std::numbers::pi_v<float> / 180.0f;
 		parts[i].vx = rr*cosf(rrr);
 		parts[i].vy = rr*sinf(rrr);
 	}

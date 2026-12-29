@@ -1,6 +1,5 @@
 #include "Menu.h"
-
-#include "Tool.h"
+#include "tool/Tool.h"
 
 Menu::Menu(String::value_type icon_, String description_, int visible_):
 	icon(icon_),
@@ -13,16 +12,13 @@ Menu::Menu(String::value_type icon_, String description_, int visible_):
 
 Menu::~Menu()
 {
-	for(unsigned int i = 0; i < tools.size(); i++)
-	{
-		delete tools[i];
-	}
 	tools.clear();
 }
 
 void Menu::AddTool(Tool * tool_)
 {
-	tools.push_back(tool_);
+	auto it = std::ranges::upper_bound(tools, tool_, [](auto a, auto b){ return a->MenuSort < b->MenuSort; });
+	tools.insert(it, tool_);
 }
 
 void Menu::ClearTools()

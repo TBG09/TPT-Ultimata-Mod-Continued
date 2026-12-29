@@ -1,6 +1,4 @@
-#ifndef USER_H_
-#define USER_H_
-
+#pragma once
 #include "common/String.h"
 
 
@@ -9,23 +7,18 @@ class User
 public:
 	enum Elevation
 	{
-		ElevationAdmin, ElevationModerator, ElevationNone
+		ElevationNone,
+		ElevationHalfMod,
+		ElevationMod,
+		ElevationAdmin,
 	};
+	static Elevation ElevationFromString(ByteString str);
+	static ByteString ElevationToString(Elevation elevation);
+
 	int UserID;
 	ByteString Username;
 	ByteString SessionID;
 	ByteString SessionKey;
-	Elevation UserElevation;
-	User(int id, ByteString username):
-		UserID(id),
-		Username(username),
-		SessionID(""),
-		SessionKey(""),
-		UserElevation(ElevationNone)
-	{
-
-	}
+	Elevation UserElevation = ElevationNone;
 };
 
-
-#endif /* USER_H_ */

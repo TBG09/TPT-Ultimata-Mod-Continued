@@ -7,7 +7,7 @@ void Element::Element_AMTR()
 {
 	Identifier = "DEFAULT_PT_AMTR";
 	Name = "AMTR";
-	Colour = PIXPACK(0x808080);
+	Colour = 0x808080_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -49,16 +49,19 @@ void Element::Element_AMTR()
 
 static int update(UPDATE_FUNC_ARGS)
 {
-	int r, rx, ry, rt;
-	for (rx=-1; rx<2; rx++)
-		for (ry=-1; ry<2; ry++)
-			if (BOUNDS_CHECK && (rx || ry))
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
+	for (auto rx = -1; rx <= 1; rx++)
+	{
+		for (auto ry = -1; ry <= 1; ry++)
+		{
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
-				rt = TYP(r);
-				if (!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt!=PT_AMTR && 
+				auto rt = TYP(r);
+				if (!(elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt!=PT_AMTR && rt!=PT_DMND && rt!=PT_CLNE &&
 						rt!=PT_PCLN && rt!=PT_VOID && rt!=PT_BHOL && rt!=PT_NBHL && rt!=PT_PRTI && rt!=PT_PRTO &&
 						rt!=PT_ANH2)
 				{
@@ -66,15 +69,15 @@ static int update(UPDATE_FUNC_ARGS)
 						sim->pv[y/CELL][x/CELL] -= 10.0f;
 						parts[ID(r)].temp += 9000.0f;
 
-						int count = RNG::Ref().between(4, 50);
+						int count = sim->rng.between(4, 50);
 						for (int j = 0; j < count; j++) {
 							int ni = sim->create_part(-3, x, y, PT_PHOT);
 							if (ni >= 0) {
 								parts[ni].temp = MAX_TEMP;
-								parts[ni].life = RNG::Ref().between(0, 299);
+								parts[ni].life = sim->rng.between(0, 299);
 
-								float angle = RNG::Ref().uniform01() * 2.0f * M_PI;
-								float v = RNG::Ref().uniform01() * 5.0f;
+								float angle = sim->rng.uniform01() * 2.0f * std::numbers::pi_v<float>;
+								float v = sim->rng.uniform01() * 5.0f;
 								parts[ni].vx = v * cosf(angle);
 								parts[ni].vy = v * sinf(angle);
 							}
@@ -90,7 +93,8 @@ static int update(UPDATE_FUNC_ARGS)
 							sim->kill_part(i);
 							return 1;
 						}
-						if (RNG::Ref().chance(1, 10))
+						//@ AMTR + anything -> AMTR + PHOT
+						if (sim->rng.chance(1, 10))
 							sim->create_part(ID(r), x+rx, y+ry, PT_PHOT);
 						else
 							sim->kill_part(ID(r));
@@ -98,6 +102,8 @@ static int update(UPDATE_FUNC_ARGS)
 					}
 				}
 			}
+		}
+	}
 	return 0;
 }
 

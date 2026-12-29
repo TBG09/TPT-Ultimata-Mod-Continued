@@ -4,7 +4,7 @@ void Element::Element_PLEX()
 {
 	Identifier = "DEFAULT_PT_PLEX";
 	Name = "C-4";
-	Colour = PIXPACK(0xD080E0);
+	Colour = 0xD080E0_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_EXPLOSIVE;
 	Enabled = 1;
@@ -39,5 +39,5 @@ void Element::Element_PLEX()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 673.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ PLEX -> FIRE
 }

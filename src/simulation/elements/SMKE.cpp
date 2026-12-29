@@ -6,7 +6,7 @@ void Element::Element_SMKE()
 {
 	Identifier = "DEFAULT_PT_SMKE";
 	Name = "SMKE";
-	Colour = PIXPACK(0x222222);
+	Colour = 0x222222_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_GAS;
 	Enabled = 1;
@@ -41,7 +41,7 @@ void Element::Element_SMKE()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 625.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ SMKE -> FIRE
 
 	Graphics = &graphics;
 }

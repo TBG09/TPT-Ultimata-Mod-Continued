@@ -4,7 +4,7 @@ void Element::Element_LNTG()
 {
 	Identifier = "DEFAULT_PT_LNTG";
 	Name = "LN2";
-	Colour = PIXPACK(0x80A0DF);
+	Colour = 0x80A0DF_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -37,7 +37,7 @@ void Element::Element_LNTG()
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 63.0f;
-	LowTemperatureTransition = PT_NICE;
+	LowTemperatureTransition = PT_NICE; //@ LNTG -> NICE
 	HighTemperature = 77.0f;
 	HighTemperatureTransition = PT_NONE;
 }

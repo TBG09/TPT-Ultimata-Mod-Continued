@@ -6,7 +6,7 @@ void Element::Element_BRMT()
 {
 	Identifier = "DEFAULT_PT_BRMT";
 	Name = "BRMT";
-	Colour = PIXPACK(0x705060);
+	Colour = 0x705060_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_POWDERS;
 	Enabled = 1;
@@ -32,6 +32,7 @@ void Element::Element_BRMT()
 	Description = "Broken metal. Created when iron rusts or when metals break from pressure.";
 
 	Properties = TYPE_PART|PROP_CONDUCTS|PROP_LIFE_DEC|PROP_HOT_GLOW;
+	CarriesTypeIn = 1U << FIELD_CTYPE;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -40,36 +41,40 @@ void Element::Element_BRMT()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 1273.0f;
-	HighTemperatureTransition = ST;
+	HighTemperatureTransition = ST; //@ BRMT -> LAVA(BMTL)
 
 	Update = &update;
 }
 
 static int update(UPDATE_FUNC_ARGS)
 {
-	int r, rx, ry, tempFactor;
 	if (parts[i].temp > 523.15f)//250.0f+273.15f
 	{
-		tempFactor = int(1000 - ((523.15f-parts[i].temp)*2));
+		auto tempFactor = int(1000 - ((523.15f-parts[i].temp)*2));
 		if(tempFactor < 2)
 			tempFactor = 2;
-		for (rx=-1; rx<2; rx++)
-			for (ry=-1; ry<2; ry++)
-				if (BOUNDS_CHECK && (rx || ry))
+		for (auto rx = -1; rx <= 1; rx++)
+		{
+			for (auto ry = -1; ry <= 1; ry++)
+			{
+				if (rx || ry)
 				{
-					r = pmap[y+ry][x+rx];
+					auto r = pmap[y+ry][x+rx];
 					if (!r)
 						continue;
-					if (TYP(r)==PT_BREC && RNG::Ref().chance(1, tempFactor))
+					if (TYP(r)==PT_BREC && sim->rng.chance(1, tempFactor))
 					{
-						if (RNG::Ref().chance(1, 2))
+						if (sim->rng.chance(1, 2))
 						{
+							//@ BRMT + BREC -> BRMT + THRM
 							sim->create_part(ID(r), x+rx, y+ry, PT_THRM);
 						}
-						else
+						else //@ BRMT + BREC -> THRM + BREC
 							sim->create_part(i, x, y, PT_THRM);
 					}
 				}
+			}
+		}
 	}
 	return 0;
 }

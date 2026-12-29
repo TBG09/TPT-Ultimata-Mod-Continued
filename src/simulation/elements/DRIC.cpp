@@ -4,7 +4,7 @@ void Element::Element_DRIC()
 {
 	Identifier = "DEFAULT_PT_DRIC";
 	Name = "DRIC";
-	Colour = PIXPACK(0xE0E0E0);
+	Colour = 0xE0E0E0_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -39,5 +39,5 @@ void Element::Element_DRIC()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 195.65f;
-	HighTemperatureTransition = PT_CO2;
+	HighTemperatureTransition = PT_CO2; //@ DRIC -> CO2
 }

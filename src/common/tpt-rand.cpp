@@ -35,24 +35,29 @@ unsigned int RNG::operator()()
 int RNG::between(int lower, int upper)
 {
 	unsigned int r = next();
-	return static_cast<int>(r % (upper - lower + 1)) + lower;
+	return static_cast<int>(r % ((unsigned int)(upper) - (unsigned int)(lower) + 1U)) + lower;
 }
 
-bool RNG::chance(int nominator, unsigned int denominator)
+bool RNG::chance(int numerator, unsigned int denominator)
 {
-	if (nominator < 0)
+	if (numerator < 0)
 		return false;
-	return next() % denominator < static_cast<unsigned int>(nominator);
+	return next() % denominator < static_cast<unsigned int>(numerator);
 }
 
 float RNG::uniform01()
 {
-	return static_cast<float>(next()&0xFFFFFFFF)/(float)0xFFFFFFFF;
+	return float((next() & UINT32_C(0xFFFFFFFF)) / float(UINT32_C(0xFFFFFFFF)));
+}
+
+double RNG::uniform01Double()
+{
+	return double(next() / double(UINT64_C(0xFFFFFFFFFFFFFFFF)));
 }
 
 RNG::RNG()
 {
-	s[0] = time(NULL);
+	s[0] = time(nullptr);
 	s[1] = 614;
 }
 
@@ -62,4 +67,4 @@ void RNG::seed(unsigned int sd)
 	s[1] = sd;
 }
 
-RNG random_gen;
+RNG interfaceRng;

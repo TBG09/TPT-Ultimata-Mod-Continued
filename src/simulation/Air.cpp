@@ -1,79 +1,103 @@
 #include "Air.h"
-
-#include <cmath>
-#include <algorithm>
-
 #include "Simulation.h"
 #include "ElementClasses.h"
 #include "common/tpt-rand.h"
-
-/*float kernel[9];
-
-float vx[YRES/CELL][XRES/CELL], ovx[YRES/CELL][XRES/CELL];
-float vy[YRES/CELL][XRES/CELL], ovy[YRES/CELL][XRES/CELL];
-float pv[YRES/CELL][XRES/CELL], opv[YRES/CELL][XRES/CELL];
-unsigned char bmap_blockair[YRES/CELL][XRES/CELL];
-
-float cb_vx[YRES/CELL][XRES/CELL];
-float cb_vy[YRES/CELL][XRES/CELL];
-float cb_pv[YRES/CELL][XRES/CELL];
-float cb_hv[YRES/CELL][XRES/CELL];
-
-float fvx[YRES/CELL][XRES/CELL], fvy[YRES/CELL][XRES/CELL];
-
-float hv[YRES/CELL][XRES/CELL], ohv[YRES/CELL][XRES/CELL]; // For Ambient Heat */
+#include <cmath>
+#include <algorithm>
 
 void Air::make_kernel(void) //used for velocity
 {
-	int i, j;
 	float s = 0.0f;
-	for (j=-1; j<2; j++)
-		for (i=-1; i<2; i++)
+	for (auto j=-1; j<2; j++)
+	{
+		for (auto i=-1; i<2; i++)
 		{
 			kernel[(i+1)+3*(j+1)] = expf(-2.0f*(i*i+j*j));
 			s += kernel[(i+1)+3*(j+1)];
 		}
+	}
 	s = 1.0f / s;
-	for (j=-1; j<2; j++)
-		for (i=-1; i<2; i++)
+	for (auto j=-1; j<2; j++)
+	{
+		for (auto i=-1; i<2; i++)
+		{
 			kernel[(i+1)+3*(j+1)] *= s;
+		}
+	}
+}
+
+// Version of vorticity used for rendering
+float Air::vorticity(const RenderableSimulation & sm, int y, int x)
+{
+	auto &vx = sm.vx;
+	auto &vy = sm.vy;
+
+	if (x > 1 && x < XCELLS-2 && y > 1 && y < YCELLS-2)
+	{
+		// dvy/dx - dvx/dy
+		auto dvydx = vy[y][x+1] - vy[y][x-1];
+		auto dvxdy = vx[y+1][x] - vx[y-1][x];
+		return (dvydx - dvxdy)*0.5f;
+	}
+	else
+		return 0.0f;
+}
+
+// Version of vorticity which takes bmap_blockair into account
+float vorticityBmap(const Simulation & sm, int y, int x)
+{
+	auto &vx = sm.vx;
+	auto &vy = sm.vy;
+	auto &bmap = sm.air->bmap_blockair;
+
+	if (x > 1 && x < XCELLS-2 && y > 1 && y < YCELLS-2)
+	{
+		// dvy/dx - dvx/dy
+		auto dvydx = (bmap[y][x] || bmap[y][x+1] || bmap[y][x-1]) ? 0.0f : vy[y][x+1] - vy[y][x-1];
+		auto dvxdy = (bmap[y][x] || bmap[y+1][x] || bmap[y-1][x]) ? 0.0f : vx[y+1][x] - vx[y-1][x];
+		return (dvydx - dvxdy)*0.5f;
+	}
+	else
+		return 0.0f;
 }
 
 void Air::Clear()
 {
-	std::fill(&pv[0][0], &pv[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&vy[0][0], &vy[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&vx[0][0], &vx[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
+	std::fill(&sim.pv[0][0], &sim.pv[0][0]+NCELL, edgePressure);
+	std::fill(&sim.vx[0][0], &sim.vx[0][0]+NCELL, edgeVelocityX);
+	std::fill(&sim.vy[0][0], &sim.vy[0][0]+NCELL, edgeVelocityY);
 }
 
 void Air::ClearAirH()
 {
-	std::fill(&hv[0][0], &hv[0][0]+((XRES/CELL)*(YRES/CELL)), ambientAirTemp);
+	std::fill(&sim.hv[0][0], &sim.hv[0][0]+NCELL, ambientAirTemp);
 }
+
+// Used when updating temp or velocity from far away
+const float advDistanceMult = 0.7f;
 
 void Air::update_airh(void)
 {
-	int x, y, i, j;
-	float odh, dh, dx, dy, f, tx, ty;
-	for (i=0; i<YRES/CELL; i++) //reduces pressure/velocity on the edges every frame
+	auto &vx = sim.vx;
+	auto &vy = sim.vy;
+	auto &hv = sim.hv;
+	for (auto i=0; i<YCELLS; i++) //sets air temp on the edges every frame
 	{
 		hv[i][0] = ambientAirTemp;
 		hv[i][1] = ambientAirTemp;
-		hv[i][XRES/CELL-3] = ambientAirTemp;
-		hv[i][XRES/CELL-2] = ambientAirTemp;
-		hv[i][XRES/CELL-1] = ambientAirTemp;
+		hv[i][XCELLS-2] = ambientAirTemp;
+		hv[i][XCELLS-1] = ambientAirTemp;
 	}
-	for (i=0; i<XRES/CELL; i++) //reduces pressure/velocity on the edges every frame
+	for (auto i=0; i<XCELLS; i++) //sets air temp on the edges every frame
 	{
 		hv[0][i] = ambientAirTemp;
 		hv[1][i] = ambientAirTemp;
-		hv[YRES/CELL-3][i] = ambientAirTemp;
-		hv[YRES/CELL-2][i] = ambientAirTemp;
-		hv[YRES/CELL-1][i] = ambientAirTemp;
+		hv[YCELLS-2][i] = ambientAirTemp;
+		hv[YCELLS-1][i] = ambientAirTemp;
 	}
-	for (y=0; y<YRES/CELL; y++) //update velocity and pressure
+	for (auto y=0; y<YCELLS; y++) //update air temp and velocity
 	{
-		for (x=0; x<XRES/CELL; x++)
+		for (auto x=0; x<XCELLS; x++)
 		{
 			// Apply time dilation: (negative = loop every n frames)
 			if (sim.time_dilation[y][x] < 0 && sim.timer % (int)abs(sim.time_dilation[y][x]) != 0)
@@ -81,59 +105,155 @@ void Air::update_airh(void)
 			int count = 0;
 			air_cell_update_begin:
 
-			dh = 0.0f;
-			dx = 0.0f;
-			dy = 0.0f;
-			for (j=-1; j<2; j++)
+			auto dh = 0.0f;
+			auto dx = 0.0f;
+			auto dy = 0.0f;
+			for (auto j = -1; j <= 1; j++)
 			{
-				for (i=-1; i<2; i++)
+				for (auto i = -1; i <= 1; i++)
 				{
-					if (y+j>0 && y+j<YRES/CELL-2 &&
-					        x+i>0 && x+i<XRES/CELL-2 &&
-					        !(bmap_blockairh[y+j][x+i]&0x8))
-						{
-						f = kernel[i+1+(j+1)*3];
+					if (y+j > 0 && y+j < YCELLS-1 && x+i > 0 && x+i < XCELLS-1 && !(bmap_blockairh[y+j][x+i]&0x8))
+					{
+						auto f = kernel[i+1+(j+1)*3];
 						dh += hv[y+j][x+i]*f;
 						dx += vx[y+j][x+i]*f;
 						dy += vy[y+j][x+i]*f;
 					}
 					else
 					{
-						f = kernel[i+1+(j+1)*3];
+						auto f = kernel[i+1+(j+1)*3];
 						dh += hv[y][x]*f;
 						dx += vx[y][x]*f;
 						dy += vy[y][x]*f;
 					}
 				}
 			}
-			tx = x - dx*0.7f;
-			ty = y - dy*0.7f;
-			i = (int)tx;
-			j = (int)ty;
+
+			// Trying to take air temp from far away.
+			// The code is almost identical to the "far away" velocity code from update_air
+			auto tx = x - dx*advDistanceMult;
+			auto ty = y - dy*advDistanceMult;
+			if ((std::abs(dx*advDistanceMult)>1.0f || std::abs(dy*advDistanceMult)>1.0f) && (tx>=2 && tx<XCELLS-2 && ty>=2 && ty<YCELLS-2))
+			{
+				float stepX, stepY;
+				int stepLimit;
+				if (std::abs(dx)>std::abs(dy))
+				{
+					stepX = (dx<0.0f) ? 1.f : -1.f;
+					stepY = -dy/fabsf(dx);
+					stepLimit = (int)(fabsf(dx*advDistanceMult));
+				}
+				else
+				{
+					stepY = (dy<0.0f) ? 1.f : -1.f;
+					stepX = -dx/fabsf(dy);
+					stepLimit = (int)(fabsf(dy*advDistanceMult));
+				}
+				tx = float(x);
+				ty = float(y);
+				auto step = 0;
+				for (; step<stepLimit; ++step)
+				{
+					tx += stepX;
+					ty += stepY;
+					if (!InCellBounds(int(tx+0.5f), int(ty+0.5f)) || bmap_blockairh[(int)(ty+0.5f)][(int)(tx+0.5f)]&0x8)
+					{
+						tx -= stepX;
+						ty -= stepY;
+						break;
+					}
+				}
+				if (step==stepLimit)
+				{
+					// No wall found
+					tx = x - dx*advDistanceMult;
+					ty = y - dy*advDistanceMult;
+				}
+			}
+			auto i = (int)tx;
+			auto j = (int)ty;
 			tx -= i;
 			ty -= j;
-			if (i>=2 && i<XRES/CELL-3 && j>=2 && j<YRES/CELL-3)
+			if (!(bmap_blockairh[y][x]&0x8) && i>=0 && i<XCELLS-1 && j>=0 && j<YCELLS-1 && tx >= 0.0f && ty >= 0.0f)
 			{
-				odh = dh;
+				auto odh = dh;
 				dh *= 1.0f - AIR_VADV;
 				dh += AIR_VADV*(1.0f-tx)*(1.0f-ty)*((bmap_blockairh[j][i]&0x8) ? odh : hv[j][i]);
 				dh += AIR_VADV*tx*(1.0f-ty)*((bmap_blockairh[j][i+1]&0x8) ? odh : hv[j][i+1]);
 				dh += AIR_VADV*(1.0f-tx)*ty*((bmap_blockairh[j+1][i]&0x8) ? odh : hv[j+1][i]);
 				dh += AIR_VADV*tx*ty*((bmap_blockairh[j+1][i+1]&0x8) ? odh : hv[j+1][i+1]);
 			}
+
+			// Don't update if the current cell blocks ambient heat
+			if (bmap_blockairh[y][x]&0x8)
+				dh = hv[y][x];
+
+			// Temp caps
+			if (dh > MAX_TEMP) dh = MAX_TEMP;
+			if (dh < MIN_TEMP) dh = MIN_TEMP;
+
 			ohv[y][x] = dh;
-			if (x>=2 && x<XRES/CELL-2 && y>=2 && y<YRES/CELL-2)
+
+			// Air convection.
+			float dvx, dvy;
+			dvx = vx[y][x];
+		       	dvy = vy[y][x];
+
+			if (x>=2 && x<XCELLS-2 && y>=2 && y<YCELLS-2)
 			{
 				float convGravX, convGravY;
 				sim.GetGravityField(x*CELL, y*CELL, -1.0f, -1.0f, convGravX, convGravY);
-				auto weight = ((hv[y][x] - hv[y][x-1]) * convGravX + (hv[y][x] - hv[y-1][x]) * convGravY) / 5000.0f;
-				if (weight > 0 && !(bmap_blockairh[y-1][x]&0x8))
+
+				switch (convectionMode)
 				{
-					vx[y][x] += weight * convGravX;
-					vy[y][x] += weight * convGravY;
+					case AIRC_LEGACY:
+						{
+							// Air convection pre 99.0
+							auto weight = ((hv[y][x] - hv[y][x-1]) * convGravX + (hv[y][x] - hv[y-1][x]) * convGravY) / 5000.0f;
+							if (weight > 0 && !(bmap_blockairh[y-1][x]&0x8))
+							{
+								dvx += weight * convGravX;
+								dvy += weight * convGravY;
+							}
+						}
+						break;
+					case AIRC_BOUSSINESQ:
+						{
+							// Boussinesq approximation, i.e. we assume density to be nonconstant only
+							// near the gravity term of the fluid equation, and we suppose that it depends linearly on the
+							// difference between the current temperature (hv[y][x]) and some "stationary" temperature (ambientAirTemp).
+
+							// Cap the gravity field
+							float gravMagn = std::sqrt(convGravX*convGravX + convGravY*convGravY);
+							if (gravMagn > 10.0f)
+							{
+								convGravX /= 0.1f*gravMagn;
+								convGravY /= 0.1f*gravMagn;
+							}
+
+							auto weight = (hv[y][x] - ambientAirTemp) / 10000.0f;
+
+							// Our approximation works best when the temperature difference is small, so we cap it from above.
+							if (weight > 0.01f) weight = 0.01f;
+
+							dvx += weight * convGravX;
+							dvy += weight * convGravY;
+						}
+						break;
+					default:
+						break;
 				}
 			}
 			ohv[y][x] = dh;
+
+			// Velocity cap
+			if (dvx > MAX_PRESSURE) dvx = MAX_PRESSURE;
+			if (dvx < MIN_PRESSURE) dvx = MIN_PRESSURE;
+			if (dvy > MAX_PRESSURE) dvy = MAX_PRESSURE;
+			if (dvy < MIN_PRESSURE) dvy = MIN_PRESSURE;
+
+			vx[y][x] = dvx;
+			vy[y][x] = dvy;
 
 			// Time dilation, positive = run n more times. Ie 1 = run air sim 2 times
 			++count;
@@ -144,91 +264,102 @@ void Air::update_airh(void)
 	memcpy(hv, ohv, sizeof(hv));
 }
 
+static float Mix(float a, float b, float f)
+{
+	return a + (b - a) * f;
+}
+
 void Air::update_air(void)
 {
-	int x = 0, y = 0, i = 0, j = 0;
-	float dp = 0.0f, dx = 0.0f, dy = 0.0f, f = 0.0f, tx = 0.0f, ty = 0.0f;
-	const float advDistanceMult = 0.7f;
-	float stepX, stepY;
-	int stepLimit, step;
-
-	if (airMode != 4) { //airMode 4 is no air/pressure update
-
-		for (i=0; i<YRES/CELL; i++) //reduces pressure/velocity on the edges every frame
+	auto &vx = sim.vx;
+	auto &vy = sim.vy;
+	auto &pv = sim.pv;
+	auto &fvx = sim.fvx;
+	auto &fvy = sim.fvy;
+	auto &bmap = sim.bmap;
+	if (airMode != AIR_NOUPDATE) //airMode 4 is no air/pressure update
+	{
+		for (auto i=0; i<YCELLS; i++) //reduces pressure/velocity on the edges every frame
 		{
-			pv[i][0] = pv[i][0]*0.8f;
-			pv[i][1] = pv[i][1]*0.8f;
-			pv[i][2] = pv[i][2]*0.8f;
-			pv[i][XRES/CELL-2] = pv[i][XRES/CELL-2]*0.8f;
-			pv[i][XRES/CELL-1] = pv[i][XRES/CELL-1]*0.8f;
-			vx[i][0] = vx[i][0]*0.9f;
-			vx[i][1] = vx[i][1]*0.9f;
-			vx[i][XRES/CELL-2] = vx[i][XRES/CELL-2]*0.9f;
-			vx[i][XRES/CELL-1] = vx[i][XRES/CELL-1]*0.9f;
-			vy[i][0] = vy[i][0]*0.9f;
-			vy[i][1] = vy[i][1]*0.9f;
-			vy[i][XRES/CELL-2] = vy[i][XRES/CELL-2]*0.9f;
-			vy[i][XRES/CELL-1] = vy[i][XRES/CELL-1]*0.9f;
+			pv[i][       0] = Mix(edgePressure , pv[i][       0], 0.8f);
+			pv[i][       1] = Mix(edgePressure , pv[i][       1], 0.8f);
+			pv[i][XCELLS-2] = Mix(edgePressure , pv[i][XCELLS-2], 0.8f);
+			pv[i][XCELLS-1] = Mix(edgePressure , pv[i][XCELLS-1], 0.8f);
+			vx[i][       0] = Mix(edgeVelocityX, vx[i][       0], 0.9f);
+			vx[i][       1] = Mix(edgeVelocityX, vx[i][       1], 0.9f);
+			vx[i][XCELLS-2] = Mix(edgeVelocityX, vx[i][XCELLS-2], 0.9f);
+			vx[i][XCELLS-1] = Mix(edgeVelocityX, vx[i][XCELLS-1], 0.9f);
+			vy[i][       0] = Mix(edgeVelocityY, vy[i][       0], 0.9f);
+			vy[i][       1] = Mix(edgeVelocityY, vy[i][       1], 0.9f);
+			vy[i][XCELLS-2] = Mix(edgeVelocityY, vy[i][XCELLS-2], 0.9f);
+			vy[i][XCELLS-1] = Mix(edgeVelocityY, vy[i][XCELLS-1], 0.9f);
 		}
-		for (i=0; i<XRES/CELL; i++) //reduces pressure/velocity on the edges every frame
+		for (auto i=0; i<XCELLS; i++) //reduces pressure/velocity on the edges every frame
 		{
-			pv[0][i] = pv[0][i]*0.8f;
-			pv[1][i] = pv[1][i]*0.8f;
-			pv[2][i] = pv[2][i]*0.8f;
-			pv[YRES/CELL-2][i] = pv[YRES/CELL-2][i]*0.8f;
-			pv[YRES/CELL-1][i] = pv[YRES/CELL-1][i]*0.8f;
-			vx[0][i] = vx[0][i]*0.9f;
-			vx[1][i] = vx[1][i]*0.9f;
-			vx[YRES/CELL-2][i] = vx[YRES/CELL-2][i]*0.9f;
-			vx[YRES/CELL-1][i] = vx[YRES/CELL-1][i]*0.9f;
-			vy[0][i] = vy[0][i]*0.9f;
-			vy[1][i] = vy[1][i]*0.9f;
-			vy[YRES/CELL-2][i] = vy[YRES/CELL-2][i]*0.9f;
-			vy[YRES/CELL-1][i] = vy[YRES/CELL-1][i]*0.9f;
+			pv[       0][i] = Mix(edgePressure , pv[       0][i], 0.8f);
+			pv[       1][i] = Mix(edgePressure , pv[       1][i], 0.8f);
+			pv[YCELLS-2][i] = Mix(edgePressure , pv[YCELLS-2][i], 0.8f);
+			pv[YCELLS-1][i] = Mix(edgePressure , pv[YCELLS-1][i], 0.8f);
+			vx[       0][i] = Mix(edgeVelocityX, vx[       0][i], 0.9f);
+			vx[       1][i] = Mix(edgeVelocityX, vx[       1][i], 0.9f);
+			vx[YCELLS-2][i] = Mix(edgeVelocityX, vx[YCELLS-2][i], 0.9f);
+			vx[YCELLS-1][i] = Mix(edgeVelocityX, vx[YCELLS-1][i], 0.9f);
+			vy[       0][i] = Mix(edgeVelocityY, vy[       0][i], 0.9f);
+			vy[       1][i] = Mix(edgeVelocityY, vy[       1][i], 0.9f);
+			vy[YCELLS-2][i] = Mix(edgeVelocityY, vy[YCELLS-2][i], 0.9f);
+			vy[YCELLS-1][i] = Mix(edgeVelocityY, vy[YCELLS-1][i], 0.9f);
 		}
 
-		for (j=1; j<YRES/CELL; j++) //clear some velocities near walls
+		for (auto j=1; j<YCELLS-1; j++) //clear some velocities near walls
 		{
-			for (i=1; i<XRES/CELL; i++)
+			for (auto i=1; i<XCELLS-1; i++)
 			{
 				if (bmap_blockair[j][i])
 				{
 					vx[j][i] = 0.0f;
 					vx[j][i-1] = 0.0f;
+					vx[j][i+1] = 0.0f;
 					vy[j][i] = 0.0f;
 					vy[j-1][i] = 0.0f;
+					vy[j+1][i] = 0.0f;
 				}
 			}
 		}
 
-		for (y=1; y<YRES/CELL; y++) //pressure adjustments from velocity
-			for (x=1; x<XRES/CELL; x++)
+		for (auto y=1; y<YCELLS-1; y++) //pressure adjustments from velocity
+		{
+			for (auto x=1; x<XCELLS-1; x++)
 			{
-				dp = 0.0f;
-				dp += vx[y][x-1] - vx[y][x];
-				dp += vy[y-1][x] - vy[y][x];
-				pv[y][x] *= AIR_PLOSS;
-				pv[y][x] += dp*AIR_TSTEPP;
+				auto dp = 0.0f;
+				dp += vx[y][x-1] - vx[y][x+1];
+				dp += vy[y-1][x] - vy[y+1][x];
+				pv[y][x] = Mix(edgePressure, pv[y][x], AIR_PLOSS);
+				pv[y][x] += dp*AIR_TSTEPP * 0.5f;;
 			}
+		}
 
-		for (y=0; y<YRES/CELL-1; y++) //velocity adjustments from pressure
-			for (x=0; x<XRES/CELL-1; x++)
+		for (auto y=1; y<YCELLS-1; y++) //velocity adjustments from pressure
+		{
+			for (auto x=1; x<XCELLS-1; x++)
 			{
-				dx = dy = 0.0f;
-				dx += pv[y][x] - pv[y][x+1];
-				dy += pv[y][x] - pv[y+1][x];
-				vx[y][x] *= AIR_VLOSS;
-				vy[y][x] *= AIR_VLOSS;
-				vx[y][x] += dx*AIR_TSTEPV;
-				vy[y][x] += dy*AIR_TSTEPV;
-				if (bmap_blockair[y][x] || bmap_blockair[y][x+1])
+				auto dx = 0.0f;
+				auto dy = 0.0f;
+				dx += pv[y][x-1] - pv[y][x+1];
+				dy += pv[y-1][x] - pv[y+1][x];
+				vx[y][x] = Mix(edgeVelocityX, vx[y][x], AIR_VLOSS);
+				vy[y][x] = Mix(edgeVelocityY, vy[y][x], AIR_VLOSS);
+				vx[y][x] += dx*AIR_TSTEPV * 0.5f;
+				vy[y][x] += dy*AIR_TSTEPV * 0.5f;
+				if (bmap_blockair[y][x-1] || bmap_blockair[y][x] || bmap_blockair[y][x+1])
 					vx[y][x] = 0;
-				if (bmap_blockair[y][x] || bmap_blockair[y+1][x])
+				if (bmap_blockair[y-1][x] || bmap_blockair[y][x] || bmap_blockair[y+1][x])
 					vy[y][x] = 0;
 			}
+		}
 
-		for (y=0; y<YRES/CELL; y++) //update velocity and pressure
-			for (x=0; x<XRES/CELL; x++)
+		for (auto y=0; y<YCELLS; y++) //update velocity and pressure
+		{
+			for (auto x=0; x<XCELLS; x++)
 			{
 				// Apply time dilation: (negative = loop every n frames)
 				if (sim.time_dilation[y][x] < 0 && sim.timer % (int)abs(sim.time_dilation[y][x]) != 0)
@@ -236,33 +367,40 @@ void Air::update_air(void)
 				int count = 0;
 				air_cell_update_begin:
 
-				dx = 0.0f;
-				dy = 0.0f;
-				dp = 0.0f;
-				for (j=-1; j<2; j++)
-					for (i=-1; i<2; i++)
-						if (y+j>0 && y+j<YRES/CELL-1 &&
-						        x+i>0 && x+i<XRES/CELL-1 &&
+				auto dx = 0.0f;
+				auto dy = 0.0f;
+				auto dp = 0.0f;
+				for (auto j=-1; j<2; j++)
+				{
+					for (auto i=-1; i<2; i++)
+					{
+						if (y+j>0 && y+j<YCELLS-1 &&
+						        x+i>0 && x+i<XCELLS-1 &&
 						        !bmap_blockair[y+j][x+i])
 						{
-							f = kernel[i+1+(j+1)*3];
+							auto f = kernel[i+1+(j+1)*3];
 							dx += vx[y+j][x+i]*f;
 							dy += vy[y+j][x+i]*f;
 							dp += pv[y+j][x+i]*f;
 						}
 						else
 						{
-							f = kernel[i+1+(j+1)*3];
+							auto f = kernel[i+1+(j+1)*3];
 							dx += vx[y][x]*f;
 							dy += vy[y][x]*f;
 							dp += pv[y][x]*f;
 						}
+					}
+				}
 
-				tx = x - dx*advDistanceMult;
-				ty = y - dy*advDistanceMult;
-				if ((dx*advDistanceMult>1.0f || dy*advDistanceMult>1.0f) && (tx>=2 && tx<XRES/CELL-2 && ty>=2 && ty<YRES/CELL-2))
+				auto tx = x - dx*advDistanceMult;
+				auto ty = y - dy*advDistanceMult;
+				if ((std::abs(dx*advDistanceMult)>1.0f || std::abs(dy*advDistanceMult)>1.0f) && (tx>=2 && tx<XCELLS-2 && ty>=2 && ty<YCELLS-2))
 				{
-					// Trying to take velocity from far away, check whether there is an intervening wall. Step from current position to desired source location, looking for walls, with either the x or y step size being 1 cell
+					// Trying to take velocity from far away, check whether there is an intervening wall.
+					// Step from current position to desired source location, looking for walls, with either the x or y step size being 1 cell
+					float stepX, stepY;
+					int stepLimit;
 					if (std::abs(dx)>std::abs(dy))
 					{
 						stepX = (dx<0.0f) ? 1.f : -1.f;
@@ -277,11 +415,12 @@ void Air::update_air(void)
 					}
 					tx = float(x);
 					ty = float(y);
-					for (step=0; step<stepLimit; ++step)
+					auto step = 0;
+					for (; step<stepLimit; ++step)
 					{
 						tx += stepX;
 						ty += stepY;
-						if (bmap_blockair[(int)(ty+0.5f)][(int)(tx+0.5f)])
+						if (!InCellBounds(int(tx+0.5f), int(ty+0.5f)) || bmap_blockair[(int)(ty+0.5f)][(int)(tx+0.5f)])
 						{
 							tx -= stepX;
 							ty -= stepY;
@@ -295,12 +434,11 @@ void Air::update_air(void)
 						ty = y - dy*advDistanceMult;
 					}
 				}
-				i = (int)tx;
-				j = (int)ty;
+				auto i = (int)tx;
+				auto j = (int)ty;
 				tx -= i;
 				ty -= j;
-				if (!bmap_blockair[y][x] && i>=2 && i<=XRES/CELL-3 &&
-				        j>=2 && j<=YRES/CELL-3)
+				if (!bmap_blockair[y][x] && i>=2 && i<XCELLS-3 && j>=2 && j<YCELLS-3 && tx >= 0.0f && ty >= 0.0f)
 				{
 					dx *= 1.0f - AIR_VADV;
 					dy *= 1.0f - AIR_VADV;
@@ -316,6 +454,18 @@ void Air::update_air(void)
 
 					dx += AIR_VADV*tx*ty*vx[j+1][i+1];
 					dy += AIR_VADV*tx*ty*vy[j+1][i+1];
+				}
+
+				//Vorticity confinement
+				if (vorticityCoeff > 0.0f && x > 1 && x < XCELLS-2 && y > 1 && y < YCELLS-2)
+				{
+					auto dwx = (std::abs(vorticityBmap(sim, y, x+1)) - std::abs(vorticityBmap(sim, y, x-1)))*0.5f;
+					auto dwy = (std::abs(vorticityBmap(sim, y+1, x)) - std::abs(vorticityBmap(sim, y-1, x)))*0.5f;
+					auto norm = std::hypot(dwx, dwy);
+					auto w = vorticityBmap(sim, y, x);
+
+					dx += vorticityCoeff/5.0f * dwy / (norm + 0.001f) * w;
+					dy += vorticityCoeff/5.0f * (-dwx) / (norm + 0.001f) * w;
 				}
 
 				if (bmap[y][x] == WL_FAN)
@@ -335,21 +485,21 @@ void Air::update_air(void)
 				switch (airMode)
 				{
 				default:
-				case 0:  //Default
+				case AIR_ON:  //Default
 					break;
-				case 1:  //0 Pressure
+				case AIR_PRESSUREOFF:  //0 Pressure
 					dp = 0.0f;
 					break;
-				case 2:  //0 Velocity
+				case AIR_VELOCITYOFF:  //0 Velocity
 					dx = 0.0f;
 					dy = 0.0f;
 					break;
-				case 3: //0 Air
+				case AIR_OFF: //0 Air
 					dx = 0.0f;
 					dy = 0.0f;
 					dp = 0.0f;
 					break;
-				case 4: //No Update
+				case AIR_NOUPDATE: //No Update
 					break;
 				}
 
@@ -362,6 +512,7 @@ void Air::update_air(void)
 				if (sim.time_dilation[y][x] > 0 && count <= sim.time_dilation[y][x])
 					goto air_cell_update_begin;
 			}
+		}
 		memcpy(vx, ovx, sizeof(vx));
 		memcpy(vy, ovy, sizeof(vy));
 		memcpy(pv, opv, sizeof(pv));
@@ -370,20 +521,32 @@ void Air::update_air(void)
 
 void Air::Invert()
 {
-	int nx, ny;
-	for (nx = 0; nx<XRES/CELL; nx++)
-		for (ny = 0; ny<YRES/CELL; ny++)
+	auto &vx = sim.vx;
+	auto &vy = sim.vy;
+	auto &pv = sim.pv;
+	for (auto nx = 0; nx<XCELLS; nx++)
+	{
+		for (auto ny = 0; ny<YCELLS; ny++)
 		{
 			pv[ny][nx] = -pv[ny][nx];
 			vx[ny][nx] = -vx[ny][nx];
 			vy[ny][nx] = -vy[ny][nx];
 		}
+	}
 }
 
 // called when loading saves / stamps to ensure nothing "leaks" the first frame
-void Air::RecalculateBlockAirMaps()
+void Air::ApproximateBlockAirMaps(Rect<int> targetBlocks)
 {
-	for (int i = 0; i <= sim.parts_lastActiveIndex; i++)
+	for (auto [ x, y ] : targetBlocks)
+	{
+		bmap_blockair[y][x] = (sim.bmap[y][x]==WL_WALL || sim.bmap[y][x]==WL_WALLELEC || sim.bmap[y][x]==WL_BLOCKAIR || (sim.bmap[y][x]==WL_EWALL && !sim.emap[y][x]));
+		bmap_blockairh[y][x] = (bmap_blockair[y][x] || sim.bmap[y][x]==WL_GRAV) ? 0x8 : 0;
+	}
+
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
+	for (int i = 0; i < sim.parts.active; i++)
 	{
 		int type = sim.parts[i].type;
 		if (!type)
@@ -391,20 +554,20 @@ void Air::RecalculateBlockAirMaps()
 		// Real TTAN would only block if there was enough TTAN
 		// but it would be more expensive and complicated to actually check that
 		// so just block for a frame, if it wasn't supposed to block it will continue allowing air next frame
-		if (type == PT_TTAN)
+		if (type == PT_TTAN || type == PT_RSSS)
 		{
 			int x = ((int)(sim.parts[i].x+0.5f))/CELL, y = ((int)(sim.parts[i].y+0.5f))/CELL;
-			if (sim.InBounds(x, y))
+			if (targetBlocks.Contains({ x, y }))
 			{
 				bmap_blockair[y][x] = 1;
 				bmap_blockairh[y][x] = 0x8;
 			}
 		}
 		// mostly accurate insulator blocking, besides checking GEL
-		else if ((type == PT_HSWC && sim.parts[i].life != 10) || sim.elements[type].HeatConduct <= (random_gen()%250))
+		else if (sd.IsHeatInsulator(sim.parts[i]) || elements[type].HeatConduct <= (sim.rng()%250))
 		{
 			int x = ((int)(sim.parts[i].x+0.5f))/CELL, y = ((int)(sim.parts[i].y+0.5f))/CELL;
-			if (sim.InBounds(x, y) && !(bmap_blockairh[y][x]&0x8))
+			if (targetBlocks.Contains({ x, y }) && !(bmap_blockairh[y][x]&0x8))
 				bmap_blockairh[y][x]++;
 		}
 	}
@@ -412,19 +575,24 @@ void Air::RecalculateBlockAirMaps()
 
 Air::Air(Simulation & simulation):
 	sim(simulation),
-	airMode(0),
-	ambientAirTemp(R_TEMP + 273.15f)
+	airMode(AIR_ON),
+	ambientAirTemp(R_TEMP + 273.15f),
+	edgePressure(0),
+	edgeVelocityX(0),
+	edgeVelocityY(0),
+	vorticityCoeff(0.1f),
+	convectionMode(AIRC_BOUSSINESQ)
 {
 	//Simulation should do this.
 	make_kernel();
-	std::fill(&bmap_blockair[0][0], &bmap_blockair[0][0]+((XRES/CELL)*(YRES/CELL)), 0);
-	std::fill(&bmap_blockairh[0][0], &bmap_blockairh[0][0]+((XRES/CELL)*(YRES/CELL)), 0);
-	std::fill(&vx[0][0], &vx[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&ovx[0][0], &ovx[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&vy[0][0], &vy[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&ovy[0][0], &ovy[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&hv[0][0], &hv[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&ohv[0][0], &ohv[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&pv[0][0], &pv[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
-	std::fill(&opv[0][0], &opv[0][0]+((XRES/CELL)*(YRES/CELL)), 0.0f);
+	std::fill(&bmap_blockair [0][0], &bmap_blockair [0][0] + NCELL, 0);
+	std::fill(&bmap_blockairh[0][0], &bmap_blockairh[0][0] + NCELL, 0);
+	std::fill(&sim.vx[0][0], &sim.vx[0][0] + NCELL, 0.0f);
+	std::fill(&ovx   [0][0], &ovx   [0][0] + NCELL, 0.0f);
+	std::fill(&sim.vy[0][0], &sim.vy[0][0] + NCELL, 0.0f);
+	std::fill(&ovy   [0][0], &ovy   [0][0] + NCELL, 0.0f);
+	std::fill(&sim.hv[0][0], &sim.hv[0][0] + NCELL, 0.0f);
+	std::fill(&ohv   [0][0], &ohv   [0][0] + NCELL, 0.0f);
+	std::fill(&sim.pv[0][0], &sim.pv[0][0] + NCELL, 0.0f);
+	std::fill(&opv   [0][0], &opv   [0][0] + NCELL, 0.0f);
 }

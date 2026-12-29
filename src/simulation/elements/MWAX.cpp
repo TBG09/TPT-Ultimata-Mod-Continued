@@ -4,7 +4,7 @@ void Element::Element_MWAX()
 {
 	Identifier = "DEFAULT_PT_MWAX";
 	Name = "MWAX";
-	Colour = PIXPACK(0xE0E0AA);
+	Colour = 0xE0E0AA_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -37,7 +37,7 @@ void Element::Element_MWAX()
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 318.0f;
-	LowTemperatureTransition = PT_WAX;
+	LowTemperatureTransition = PT_WAX; //@ MWAX -> WAX
 	HighTemperature = 673.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ MWAX -> FIRE
 }

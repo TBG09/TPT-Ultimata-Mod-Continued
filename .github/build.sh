@@ -9,6 +9,7 @@ if [[ -z  ${BSH_HOST_PLATFORM-} ]]; then >&2 echo  "BSH_HOST_PLATFORM not set"; 
 if [[ -z      ${BSH_HOST_LIBC-} ]]; then >&2 echo      "BSH_HOST_LIBC not set"; exit 1; fi
 if [[ -z ${BSH_STATIC_DYNAMIC-} ]]; then >&2 echo "BSH_STATIC_DYNAMIC not set"; exit 1; fi
 if [[ -z  ${BSH_DEBUG_RELEASE-} ]]; then >&2 echo  "BSH_DEBUG_RELEASE not set"; exit 1; fi
+if [[ -z           ${BSH_LINT-} ]]; then >&2 echo           "BSH_LINT not set"; exit 1; fi
 if [[ -z       ${RELEASE_NAME-} ]]; then >&2 echo       "RELEASE_NAME not set"; exit 1; fi
 if [[ -z       ${RELEASE_TYPE-} ]]; then >&2 echo       "RELEASE_TYPE not set"; exit 1; fi
 if [[ -z             ${MOD_ID-} ]]; then >&2 echo             "MOD_ID not set"; exit 1; fi
@@ -23,15 +24,28 @@ if [[ -z             ${APP_ID-} ]]; then >&2 echo             "APP_ID not set"; 
 if [[ -z           ${APP_DATA-} ]]; then >&2 echo           "APP_DATA not set"; exit 1; fi
 if [[ -z         ${APP_VENDOR-} ]]; then >&2 echo         "APP_VENDOR not set"; exit 1; fi
 
+x86_old=no
+bsh_host_arch_init=$BSH_HOST_ARCH
+if [[ $BSH_HOST_ARCH == x86_old ]]; then
+	export BSH_HOST_ARCH=x86
+	x86_old=yes
+fi
+
 case $BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC-$BSH_STATIC_DYNAMIC in
 x86_64-linux-gnu-static) ;;
 x86_64-linux-gnu-dynamic) ;;
+aarch64-linux-gnu-static) ;;
+aarch64-linux-gnu-dynamic) ;;
 x86_64-windows-mingw-static) ;;
 x86_64-windows-mingw-dynamic) ;;
+x86-windows-mingw-static) ;;
+x86-windows-mingw-dynamic) ;;
 x86_64-windows-msvc-static) ;;
 x86_64-windows-msvc-dynamic) ;;
 x86-windows-msvc-static) ;;
 x86-windows-msvc-dynamic) ;;
+aarch64-windows-msvc-static) ;;
+aarch64-windows-msvc-dynamic) ;;
 x86_64-darwin-macos-static) ;;
 x86_64-darwin-macos-dynamic) ;;
 aarch64-darwin-macos-static) ;;
@@ -40,53 +54,17 @@ x86-android-bionic-static) ;;
 x86_64-android-bionic-static) ;;
 arm-android-bionic-static) ;;
 aarch64-android-bionic-static) ;;
+wasm32-emscripten-emscripten-static) ;;
 *) >&2 echo "configuration $BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC-$BSH_STATIC_DYNAMIC is not supported" && exit 1;;
 esac
 
-case $BSH_BUILD_PLATFORM in
-linux)
-	sudo apt update
-	if [[ $BSH_STATIC_DYNAMIC == static ]]; then
-		sudo apt install libc6-dev libc6-dev-i386
-	else
-		sudo apt install libluajit-5.1-dev libcurl4-openssl-dev libfftw3-dev zlib1g-dev libsdl2-dev libbz2-dev libjsoncpp-dev
-	fi
-	if [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == windows-mingw ]]; then
-		sudo apt install g++-mingw-w64-x86-64
-	fi
-	;;
-darwin)
-	brew install pkg-config binutils
-	if [[ $BSH_STATIC_DYNAMIC != static ]]; then
-		brew install luajit curl fftw zlib sdl2 bzip2 jsoncpp
-	fi
-	;;
-esac
-
-function inplace_sed() {
-	local subst=$1
-	local path=$2
-	if [[ $BSH_BUILD_PLATFORM == darwin ]]; then
-		sed -i "" -e $subst $path
-	else
-		sed -i $subst $path
-	fi
-}
-
-function subst_version() {
-	local path=$1
-	if [[ $BSH_HOST_PLATFORM == darwin ]]; then
-		inplace_sed "s|SUBST_MACOS_MIN_VER|$macos_min_ver|g" $path
-	else
-		inplace_sed "s|SUBST_DATE|$(date --iso-8601)|g" $path
-	fi
-	inplace_sed "s|SUBST_SAVE_VERSION|$save_version|g" $path
-	inplace_sed "s|SUBST_MINOR_VERSION|$minor_version|g" $path
-	inplace_sed "s|SUBST_BUILD_NUM|$build_num|g" $path
-}
+xp=no
+if [[ $BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC == x86-windows-mingw ]]; then
+	xp=yes
+fi
 
 if [[ $BSH_HOST_PLATFORM == android ]]; then
-	android_platform=android-30
+	android_platform=android-31
 	if [[ -z "${JAVA_HOME_8_X64-}" ]]; then
 		>&2 echo "JAVA_HOME_8_X64 not set"
 		exit 1
@@ -101,12 +79,93 @@ if [[ $BSH_HOST_PLATFORM == android ]]; then
 	fi
 fi
 
+if [[ -z ${BSH_NO_PACKAGES-} ]]; then
+	case $BSH_HOST_PLATFORM in
+	android)
+		(
+			export PATH=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/tools/bin:$PATH
+			sdkmanager "platforms;$android_platform"
+		)
+		if [[ $BSH_LINT == yes ]]; then
+			sudo apt install clang-tidy
+		fi
+		;;
+	windows)
+		if [[ $BSH_BUILD_PLATFORM-$BSH_HOST_LIBC == windows-mingw ]]; then
+			if [[ $BSH_HOST_ARCH == x86_64 ]]; then
+				variant=ucrt-x86_64
+			else
+				variant=i686
+			fi
+			pacman -S --noconfirm --needed mingw-w64-"$variant"-{gcc,meson}
+			if [[ $BSH_STATIC_DYNAMIC == static ]]; then
+				pacman -S --noconfirm --needed p7zip jq cmake patch
+			else
+				pacman -S --noconfirm --needed jq mingw-w64-"$variant"-{pkgconf,bzip2,luajit,jsoncpp,curl,SDL2,libpng,fftw}
+			fi
+			export PKG_CONFIG=$(which pkg-config.exe)
+			if [[ $BSH_LINT == yes ]]; then
+				pacman -S --noconfirm --needed mingw-w64-"$variant"-clang-tools-extra
+			fi
+		fi
+		;;
+	linux)
+		sudo apt update
+		if [[ $BSH_STATIC_DYNAMIC == static ]]; then
+			sudo apt install libc6-dev
+		else
+			sudo apt install libluajit-5.1-dev libcurl4-openssl-dev libfftw3-dev libsdl2-dev libbz2-dev libjsoncpp-dev libpng-dev
+		fi
+		if [[ $PACKAGE_MODE == appimage ]]; then
+			sudo apt install libfuse2
+		fi
+		if [[ $BSH_LINT == yes ]]; then
+			sudo apt install clang-tidy
+		fi
+		;;
+	darwin)
+		brew install binutils # pkg-config
+		if [[ $BSH_STATIC_DYNAMIC != static ]]; then
+			brew install luajit fftw sdl2 bzip2 jsoncpp # curl
+		fi
+		if [[ $BSH_LINT == yes ]]; then
+			# gg brew :(
+			# https://stackoverflow.com/questions/53111082/how-to-install-clang-tidy-on-macos
+			brew install llvm
+			ln -s "$(brew --prefix llvm)/bin/clang-format" "/usr/local/bin/clang-format"
+			ln -s "$(brew --prefix llvm)/bin/clang-tidy" "/usr/local/bin/clang-tidy"
+			ln -s "$(brew --prefix llvm)/bin/clang-apply-replacements" "/usr/local/bin/clang-apply-replacements"
+			ln -s "$(brew --prefix llvm)/bin/run-clang-tidy" "/usr/local/bin/run-clang-tidy"
+		fi
+		;;
+	emscripten)
+		git clone https://github.com/emscripten-core/emsdk.git --branch 5.0.7
+		cd emsdk
+		./emsdk install latest
+		./emsdk activate latest
+		. ./emsdk_env.sh
+		cd ..
+		;;
+	esac
+fi
+
+function inplace_sed() {
+	local subst=$1
+	local path=$2
+	if [[ $BSH_BUILD_PLATFORM == darwin ]]; then
+		sed -i "" -e $subst $path
+	else
+		sed -i $subst $path
+	fi
+}
+
 if [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == windows-msvc ]]; then
 	case $BSH_HOST_ARCH in
-	x86_64) vs_env_arch=x64;;
-	x86)    vs_env_arch=x86;;
+	x86_64)  vs_env_arch=x64      ; vcvars_ver=14.2;;
+	x86)     vs_env_arch=x86      ; vcvars_ver=14.2;;
+	aarch64) vs_env_arch=x64_arm64; vcvars_ver=14.4;;
 	esac
-	VS_ENV_PARAMS=$vs_env_arch$'\t'-vcvars_ver=14.1
+	VS_ENV_PARAMS=$vs_env_arch$'\t'-vcvars_ver=${BSH_VS_TOOLSET-$vcvars_ver}
 	. ./.github/vs-env.sh
 elif [[ $BSH_HOST_PLATFORM == darwin ]]; then
 	# may need export SDKROOT=$(xcrun --show-sdk-path --sdk macosx11.1)
@@ -129,9 +188,9 @@ elif [[ $BSH_HOST_PLATFORM == darwin ]]; then
 elif [[ $BSH_HOST_PLATFORM == android ]]; then
 	case $BSH_HOST_ARCH in
 	x86_64)  android_toolchain_prefix=x86_64-linux-android    ; android_system_version=21; android_arch_abi=x86_64     ;;
-	x86)     android_toolchain_prefix=i686-linux-android      ; android_system_version=19; android_arch_abi=x86        ;;
+	x86)     android_toolchain_prefix=i686-linux-android      ; android_system_version=21; android_arch_abi=x86        ;;
 	aarch64) android_toolchain_prefix=aarch64-linux-android   ; android_system_version=21; android_arch_abi=arm64-v8a  ;;
-	arm)     android_toolchain_prefix=armv7a-linux-androideabi; android_system_version=19; android_arch_abi=armeabi-v7a;;
+	arm)     android_toolchain_prefix=armv7a-linux-androideabi; android_system_version=21; android_arch_abi=armeabi-v7a;;
 	esac
 	android_toolchain_dir=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64
 	CC=$android_toolchain_dir/bin/$android_toolchain_prefix$android_system_version-clang
@@ -175,16 +234,21 @@ meson_configure=meson$'\t'setup
 if [[ $BSH_DEBUG_RELEASE == release ]]; then
 	meson_configure+=$'\t'-Dbuildtype=debugoptimized
 fi
+if [[ $BSH_HOST_PLATFORM == darwin ]]; then
+	meson_configure+=$'\t'-Dmanifest_macos_min_ver=$macos_min_ver
+else
+	meson_configure+=$'\t'-Dmanifest_date=$(date --iso-8601)
+fi
 meson_configure+=$'\t'-Dapp_name=$APP_NAME
 meson_configure+=$'\t'-Dapp_comment=$APP_COMMENT
 meson_configure+=$'\t'-Dapp_exe=$APP_EXE
 meson_configure+=$'\t'-Dapp_id=$APP_ID
 meson_configure+=$'\t'-Dapp_data=$APP_DATA
 meson_configure+=$'\t'-Dapp_vendor=$APP_VENDOR
-meson_configure+=$'\t'-Db_strip=false
+meson_configure+=$'\t'-Dstrip=false
 meson_configure+=$'\t'-Db_staticpic=false
-meson_configure+=$'\t'-Dinstall_check=true
 meson_configure+=$'\t'-Dmod_id=$MOD_ID
+meson_configure+=$'\t'-Dpackage_mode=$PACKAGE_MODE
 case $BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC-$BSH_DEBUG_RELEASE in
 x86_64-linux-gnu-debug) ;&
 x86_64-windows-mingw-debug) ;&
@@ -195,35 +259,48 @@ x86_64-darwin-macos-debug)
 	meson_configure+=$'\t'-Dbuild_font=true
 	;;
 esac
+if [[ $BSH_LINT == yes ]]; then
+	meson_configure+=$'\t'-Dclang_tidy=true
+fi
+if [[ $PACKAGE_MODE == nohttp ]]; then
+	meson_configure+=$'\t'-Dhttp=false
+fi
+if [[ $PACKAGE_MODE == nolua ]]; then
+	meson_configure+=$'\t'-Dlua=none
+fi
+if [[ $PACKAGE_MODE == backendvs ]]; then
+	meson_configure+=$'\t'-Dbackend=vs
+	# meson 1.2.3 configures vs projects that bring their own manifest, which conflicts with ours
+	# TODO: remove this patch once https://github.com/mesonbuild/meson/pull/12472 makes it into a release that we can use
+	meson_configure+=$'\t'-Dwindows_utf8cp=false
+fi
 if [[ $BSH_STATIC_DYNAMIC == static ]]; then
 	meson_configure+=$'\t'-Dstatic=prebuilt
-	if [[ $BSH_HOST_PLATFORM == windows ]]; then
-		if [[ $BSH_HOST_LIBC == msvc ]]; then
-			meson_configure+=$'\t'-Db_vscrt=static_from_buildtype
-		else
-			c_link_args+=\'-static\',
-			c_link_args+=\'-static-libgcc\',
-			c_link_args+=\'-static-libstdc++\',
+	if [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == windows-mingw ]]; then
+		c_link_args+=\'-static\',
+		c_link_args+=\'-static-libgcc\',
+		c_link_args+=\'-static-libstdc++\',
+		if [[ $xp == yes ]]; then
+			meson_configure+=$'\t'-Dwindows_utf8cp=false
+			if [[ $x86_old == yes ]]; then
+				c_args+=\'-march=pentium\',
+				meson_configure+=$'\t'-Dx86_sse=none
+			else
+				c_args+=\'-march=pentium4\',
+			fi
 		fi
 	elif [[ $BSH_HOST_PLATFORM == linux ]]; then
 		c_link_args+=\'-static-libgcc\',
 		c_link_args+=\'-static-libstdc++\',
-	fi
-else
-	if [[ $BSH_BUILD_PLATFORM == linux ]]; then
-		meson_configure+=$'\t'-Dworkaround_elusive_bzip2=true
-	fi
-	if [[ $BSH_BUILD_PLATFORM == darwin ]]; then
-		meson_configure+=$'\t'-Dworkaround_elusive_bzip2=true
-		meson_configure+=$'\t'-Dworkaround_elusive_bzip2_lib_dir=/usr/local/opt/bzip2/lib
-		meson_configure+=$'\t'-Dworkaround_elusive_bzip2_include_dir=/usr/local/opt/bzip2/include
-		meson_configure+=$'\t'-Dworkaround_elusive_bzip2_static=true
 	fi
 fi
 if [[ $BSH_HOST_PLATFORM == linux ]] && [[ $BSH_HOST_ARCH != aarch64 ]]; then
 	# certain file managers can't run PIEs https://bugzilla.gnome.org/show_bug.cgi?id=737849
 	meson_configure+=$'\t'-Db_pie=false
 	c_link_args+=\'-no-pie\',
+fi
+if [[ $SEPARATE_DEBUG == yes ]] && [[ $BSH_HOST_PLATFORM == emscripten ]]; then
+	c_link_args+=\'-gseparate-dwarf="$DEBUG_ASSET_PATH"\',
 fi
 stable_or_beta=no
 if [[ $RELEASE_TYPE == beta ]]; then
@@ -233,25 +310,22 @@ fi
 if [[ $RELEASE_TYPE == stable ]]; then
 	stable_or_beta=yes
 fi
-save_version=$(grep -w src/Config.template.h -e "#define SAVE_VERSION" | cut -d ' ' -f 3)
-minor_version=$(grep -w src/Config.template.h -e "#define MINOR_VERSION" | cut -d ' ' -f 3)
-build_num=$(grep -w src/Config.template.h -e "#define BUILD_NUM" | cut -d ' ' -f 3)
-if [[ $stable_or_beta == yes ]] && [[ $MOD_ID != 0 ]]; then
-	save_version=$(echo $RELEASE_NAME | cut -d '.' -f 1)
-	minor_version=$(echo $RELEASE_NAME | cut -d '.' -f 2)
-	build_num=$(echo $RELEASE_NAME | cut -d '.' -f 3)
+if [[ $stable_or_beta == yes ]]; then
+	xyz=$(echo $RELEASE_NAME | cut -d 'v' -f 2 | cut -d 'b' -f 1) # $RELEASE_NAME is vX.Y.Z or vX.Y.Zb
+	display_version_major=$(echo $xyz | cut -d '.' -f 1)
+	display_version_minor=$(echo $xyz | cut -d '.' -f 2)
+	build_num=$(            echo $xyz | cut -d '.' -f 3)
+	if [[ $MOD_ID != 0 ]]; then
+		meson_configure+=$'\t'-Doverride_display_version="$display_version_major.$display_version_minor.$build_num"
+	fi
 fi
 if [[ $RELEASE_TYPE == snapshot ]]; then
+	build_num=$(echo $RELEASE_NAME | cut -d '-' -f 2) # $RELEASE_NAME is snapshot-X
 	meson_configure+=$'\t'-Dsnapshot=true
-	meson_configure+=$'\t'-Dsnapshot_id=$(echo $RELEASE_NAME | cut -d '-' -f 2) # $RELEASE_NAME is snapshot-X
 fi
 if [[ $RELEASE_TYPE == snapshot ]] && [[ $MOD_ID != 0 ]]; then
 	>&2 echo "mods and snapshots do not mix"
 	exit 1
-fi
-if [[ $stable_or_beta == yes ]] && [[ $MOD_ID != 0 ]]; then
-	# mods and snapshots both check their snapshot_id against whatever version starcatcher.us/TPT has
-	meson_configure+=$'\t'-Dsnapshot_id=$(echo $RELEASE_NAME | cut -d '.' -f 3) # $RELEASE_NAME is vX.Y.Z
 fi
 if [[ $RELEASE_TYPE == snapshot ]] || [[ $MOD_ID != 0 ]]; then
 	meson_configure+=$'\t'-Dupdate_server=starcatcher.us/TPT
@@ -259,20 +333,25 @@ fi
 if [[ $RELEASE_TYPE != dev ]]; then
 	meson_configure+=$'\t'-Dignore_updates=false
 fi
-if [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == windows-mingw ]]; then
-	if [[ $BSH_BUILD_PLATFORM == linux ]]; then
-		meson_configure+=$'\t'--cross-file=.github/mingw-ghactions.ini
-	fi
+if [[ "$BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC" == "x86_64-windows-mingw" ]]; then
+	meson_configure+=$'\t'--cross-file=.github/mingw-ghactions.ini
 fi
-if [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC != windows-mingw ]] && [[ $BSH_STATIC_DYNAMIC == static ]]; then
-	# LTO simply doesn't work with MinGW. I have no idea why and I also don't care.
-	# It also has a tendency to not play well with dynamic libraries.
-	meson_configure+=$'\t'-Db_lto=true
+if [[ "$BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC" == "x86-windows-mingw" ]]; then
+	meson_configure+=$'\t'--cross-file=.github/mingw32-ghactions.ini
+elif [[ $BSH_DEBUG_RELEASE-$BSH_STATIC_DYNAMIC == release-static ]]; then
+	# see https://github.com/msys2/MINGW-packages/issues/28779
+	meson_configure+=$'\t'-Dlto=true
 fi
 if [[ $BSH_HOST_PLATFORM-$BSH_HOST_ARCH == darwin-aarch64 ]]; then
 	meson_configure+=$'\t'--cross-file=.github/macaa64-ghactions.ini
 fi
-if [[ $RELEASE_TYPE == tptlibsdev ]] && ([[ $BSH_HOST_PLATFORM == windows ]] || [[ $BSH_STATIC_DYNAMIC == static ]]); then
+if [[ $BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC == aarch64-windows-msvc ]]; then
+	meson_configure+=$'\t'--cross-file=.github/msvca64-ghactions.ini
+fi
+if [[ $BSH_HOST_PLATFORM == emscripten ]]; then
+	meson_configure+=$'\t'--cross-file=.github/emscripten-ghactions.ini
+fi
+if [[ $RELEASE_TYPE == tptlibsdev ]] && ([[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == windows-msvc ]] || [[ $BSH_STATIC_DYNAMIC == static ]]); then
 	if [[ -z ${TPTLIBSREMOTE-} ]]; then
 		if [[ -z "${GITHUB_REPOSITORY_OWNER-}" ]]; then
 			>&2 echo "GITHUB_REPOSITORY_OWNER not set"
@@ -281,11 +360,6 @@ if [[ $RELEASE_TYPE == tptlibsdev ]] && ([[ $BSH_HOST_PLATFORM == windows ]] || 
 		tptlibsremote=https://github.com/$GITHUB_REPOSITORY_OWNER/tpt-libs
 	else
 		tptlibsremote=$TPTLIBSREMOTE
-	fi
-	if [[ "$BSH_HOST_ARCH-$BSH_HOST_PLATFORM-$BSH_HOST_LIBC-$BSH_STATIC_DYNAMIC $BSH_BUILD_PLATFORM" == "x86_64-windows-mingw-dynamic linux" ]]; then
-		>&2 echo "this configuration is not supported in tptlibsdev mode"
-		touch $ASSET_PATH
-		exit 0
 	fi
 	tptlibsbranch=$(echo $RELEASE_NAME | cut -d '-' -f 2-) # $RELEASE_NAME is tptlibsdev-BRANCH
 	if [[ -d build-tpt-libs ]] && [[ ${TPTLIBSRESET-} == yes ]]; then
@@ -300,7 +374,7 @@ if [[ $RELEASE_TYPE == tptlibsdev ]] && ([[ $BSH_HOST_PLATFORM == windows ]] || 
 	tpt_libs_vtag=v00000000000000
 	if [[ ! -f build-tpt-libs/tpt-libs/.ok ]]; then
 		cd build-tpt-libs/tpt-libs
-		BSH_VTAG=$tpt_libs_vtag ./.github/build.sh
+		BSH_HOST_ARCH=$bsh_host_arch_init BSH_VTAG=$tpt_libs_vtag ./.github/build.sh
 		touch .ok
 		cd ../../subprojects
 		for i in tpt-libs-prebuilt-*; do
@@ -314,23 +388,26 @@ if [[ $RELEASE_TYPE == tptlibsdev ]] && ([[ $BSH_HOST_PLATFORM == windows ]] || 
 	meson_configure+=$'\t'-Dtpt_libs_vtag=$tpt_libs_vtag
 fi
 if [[ $BSH_HOST_PLATFORM == android ]]; then
-	android_platform=android-30
+	android_platform_jar=$ANDROID_SDK_ROOT/platforms/$android_platform/android.jar
+	if ! [[ -f $android_platform_jar ]]; then
+		>&2 echo "$android_platform_jar not found"
+		exit 1
+	fi
 	meson_configure+=$'\t'--cross-file=android/cross/$BSH_HOST_ARCH.ini
 	cat << ANDROID_INI > .github/android-ghactions.ini
 [constants]
 andriod_ndk_toolchain_bin = '$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin'
-andriod_sdk_build_tools = '$ANDROID_SDK_ROOT/build-tools/32.0.0'
+andriod_sdk_build_tools = '$ANDROID_SDK_ROOT/build-tools/35.0.0'
 
 [properties]
 # android_ndk_toolchain_prefix comes from the correct cross-file in ./android/cross
 android_ndk_toolchain_prefix = android_ndk_toolchain_prefix
 android_platform = '$android_platform'
-android_platform_jar = '$ANDROID_SDK_ROOT/platforms/' + android_platform + '/android.jar'
+android_platform_jar = '$android_platform_jar'
 java_runtime_jar = '$JAVA_HOME_8_X64/jre/lib/rt.jar'
 
 [binaries]
 # android_ndk_toolchain_prefix comes from the correct cross-file in ./android/cross
-c = andriod_ndk_toolchain_bin / (android_ndk_toolchain_prefix + 'clang')
 cpp = andriod_ndk_toolchain_bin / (android_ndk_toolchain_prefix + 'clang++')
 strip = andriod_ndk_toolchain_bin / 'llvm-strip'
 javac = '$JAVA_HOME_8_X64/bin/javac'
@@ -342,14 +419,15 @@ zipalign = andriod_sdk_build_tools / 'zipalign'
 apksigner = andriod_sdk_build_tools / 'apksigner'
 ANDROID_INI
 	meson_configure+=$'\t'--cross-file=.github/android-ghactions.ini
-	meson_configure+=$'\t'-Dhttp=false
 fi
 meson_configure+=$'\t'-Dc_args=[$c_args]
 meson_configure+=$'\t'-Dcpp_args=[$c_args]
 meson_configure+=$'\t'-Dc_link_args=[$c_link_args]
 meson_configure+=$'\t'-Dcpp_link_args=[$c_link_args]
+
 $meson_configure build
 cd build
+
 strip=strip
 objcopy=objcopy
 strip_target=$ASSET_PATH
@@ -360,25 +438,50 @@ if [[ $BSH_HOST_PLATFORM == android ]]; then
 fi
 if [[ $PACKAGE_MODE == appimage ]]; then
 	# so far this can only happen with $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == linux-gnu, but this may change later
-	meson configure -Dinstall_check=false -Dignore_updates=true -Dbuild_render=false -Dbuild_font=false
+	meson configure -Dcan_install=no -Dignore_updates=true -Dbuild_render=false -Dbuild_font=false
 	strip_target=$APP_EXE
 fi
-if [[ $BSH_BUILD_PLATFORM == windows ]]; then
+if [[ $PACKAGE_MODE == steam ]]; then
+	meson configure -Dshared_data_folder=false -Dignore_updates=true
+	if [[ $BSH_HOST_PLATFORM != darwin ]]; then
+		meson configure -Dcan_install=yes
+	fi
+fi
+
+if [[ $BSH_LINT == yes ]]; then
+	meson compile -v clang-tidy
+	exit 0
+fi
+
+meson_compile=meson$'\t'compile
+meson_compile+=$'\t'-v
+if [[ $BSH_BUILD_PLATFORM == windows ]] && [[ $PACKAGE_MODE != backendvs ]]; then
 	set +e
-	ninja -v -d keeprsp
+	meson_compile+=$'\t'--ninja-args='["-d","keeprsp"]'
+	$meson_compile
 	ninja_code=$?
 	set -e
 	cat $APP_EXE.exe.rsp
 	[[ $ninja_code == 0 ]];
+	echo # rsps don't usually have a newline at the end
+	if [[ "$BSH_HOST_PLATFORM-$BSH_STATIC_DYNAMIC $BSH_BUILD_PLATFORM" == "windows-dynamic windows" ]] && [[ $BSH_HOST_ARCH != aarch64 ]]; then
+		# on windows we provide the dynamic dependencies also; makes sense to check for their presence
+		# msys ldd works fine but only on windows build machines
+		if ldd $APP_EXE | grep "not found"; then
+			exit 1 # ldd | grep will have printed missing deps
+		fi
+	fi
 else
-	ninja -v
+	$meson_compile
 fi
 
 if [[ $SEPARATE_DEBUG == yes ]] && [[ $BSH_HOST_PLATFORM-$BSH_HOST_LIBC != windows-msvc ]]; then
-	$objcopy --only-keep-debug $strip_target $DEBUG_ASSET_PATH
-	$strip --strip-debug --strip-unneeded $strip_target
-	$objcopy --add-gnu-debuglink $DEBUG_ASSET_PATH $strip_target
-	chmod -x $DEBUG_ASSET_PATH
+	if [[ $BSH_HOST_PLATFORM != emscripten ]]; then
+		$objcopy --only-keep-debug $strip_target $DEBUG_ASSET_PATH
+		$strip --strip-debug --strip-unneeded $strip_target
+		$objcopy --add-gnu-debuglink $DEBUG_ASSET_PATH $strip_target
+		chmod -x $DEBUG_ASSET_PATH
+	fi
 fi
 if [[ $BSH_HOST_PLATFORM == android ]]; then
 	$JAVA_HOME_8_X64/bin/keytool -genkeypair -keystore keystore.jks -alias androidkey -validity 10000 -keyalg RSA -keysize 2048 -keypass bagelsbagels -storepass bagelsbagels -dname "CN=nobody"
@@ -386,13 +489,12 @@ if [[ $BSH_HOST_PLATFORM == android ]]; then
 	ANDROID_KEYSTORE_PASS=bagelsbagels ninja android/$APP_EXE.apk
 	mv android/$APP_EXE.apk $APP_EXE.apk
 fi
-if [[ $PACKAGE_MODE == dmg ]]; then
+if [[ $BSH_HOST_PLATFORM == darwin ]]; then
 	# so far this can only happen with $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == darwin-macos
 	appdir=$APP_NAME.app
 	mkdir $appdir
 	mkdir $appdir/Contents
 	cp resources/Info.plist $appdir/Contents/Info.plist
-	subst_version $appdir/Contents/Info.plist
 	mkdir $appdir/Contents/MacOS
 	cp $APP_EXE $appdir/Contents/MacOS/$APP_EXE
 	mkdir $appdir/Contents/Resources
@@ -412,8 +514,23 @@ if [[ $PACKAGE_MODE == dmg ]]; then
 	mv $appdir dmgroot/$appdir
 	cp ../LICENSE dmgroot/LICENSE
 	cp ../README.md dmgroot/README.md
-	hdiutil create uncompressed.dmg -ov -volname $APP_NAME -fs HFS+ -srcfolder dmgroot
-	hdiutil convert uncompressed.dmg -format UDZO -o $ASSET_PATH
+	# apparently using sudo here fixes the occasional "resource is busy"
+	# see https://github.com/actions/runner-images/issues/7522
+	# actually never mind, it does not, amazing. I'll just go spam it I guess
+	for ((i = 0; i < 100; ++i)); do
+		if sudo hdiutil create -format UDZO -volname $APP_NAME -fs HFS+ -srcfolder dmgroot -o $ASSET_PATH; then
+			break
+		fi
+		>&2 echo "hdiutil is a joke, trying again in a bit..."
+		sleep 1
+	done
+	if [[ ! -f $ASSET_PATH ]]; then
+		>&2 echo "hdiutil is a joke"
+		exit 1
+	fi
+elif [[ $PACKAGE_MODE == emscripten ]]; then
+	cp resources/serve-wasm.py .
+	tar cvf $ASSET_PATH $APP_EXE.js $APP_EXE.wasm $APP_EXE.wasm.map serve-wasm.py
 elif [[ $PACKAGE_MODE == appimage ]]; then
 	# so far this can only happen with $BSH_HOST_PLATFORM-$BSH_HOST_LIBC == linux-gnu, but this may change later
 	case $BSH_HOST_ARCH in
@@ -436,7 +553,6 @@ elif [[ $PACKAGE_MODE == appimage ]]; then
 	cp ../resources/icon_exe.svg $appdir/$APP_VENDOR-$APP_EXE.svg
 	cp resources/powder.desktop $appdir/$APP_ID.desktop
 	cp resources/appdata.xml $appdir/usr/share/metainfo/$APP_ID.appdata.xml
-	subst_version $appdir/usr/share/metainfo/$APP_ID.appdata.xml
 	cp $appdir/$APP_VENDOR-$APP_EXE.svg $appdir/usr/share/icons/$APP_VENDOR-$APP_EXE.svg
 	cp $appdir/$APP_ID.desktop $appdir/usr/share/applications/$APP_ID.desktop
 	./appimagetool $appdir $ASSET_PATH

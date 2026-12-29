@@ -7,7 +7,7 @@ void Element::Element_POLO()
 {
 	Identifier = "DEFAULT_PT_POLO";
 	Name = "POLO";
-	Colour = PIXPACK(0x506030);
+	Colour = 0x506030_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -43,7 +43,7 @@ void Element::Element_POLO()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 526.95f;
-	HighTemperatureTransition = PT_LAVA;
+	HighTemperatureTransition = PT_LAVA; //@ POLO -> LAVA(POLO)
 
 	Update = &update;
 	Graphics = &graphics;
@@ -57,8 +57,9 @@ static int update(UPDATE_FUNC_ARGS)
 	int r = sim->photons[y][x];
 	if (parts[i].tmp < LIMIT && !parts[i].life)
 	{
-		if (RNG::Ref().chance(1, 10000) && !parts[i].tmp)
+		if (sim->rng.chance(1, 10000) && !parts[i].tmp)
 		{
+			//@ POLO -> POLO + NEUT
 			int s = sim->create_part(-3, x, y, PT_NEUT);
 			if (s >= 0)
 			{
@@ -70,8 +71,9 @@ static int update(UPDATE_FUNC_ARGS)
 			}
 		}
 
-		if (r && RNG::Ref().chance(1, 100))
+		if (r && sim->rng.chance(1, 100))
 		{
+			//@ POLO -> POLO + NEUT
 			int s = sim->create_part(-3, x, y, PT_NEUT);
 			if (s >= 0)
 			{
@@ -89,6 +91,7 @@ static int update(UPDATE_FUNC_ARGS)
 	}
 	if (parts[i].tmp2 >= 10)
 	{
+		//@ POLO -> PLUT
 		sim->part_change_type(i,x,y,PT_PLUT);
 		parts[i].temp = (parts[i].temp+600.0f)/2.0f;
 		return 1;

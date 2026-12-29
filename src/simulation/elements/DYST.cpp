@@ -4,7 +4,7 @@ void Element::Element_DYST()
 {
 	Identifier = "DEFAULT_PT_DYST";
 	Name = "DYST";
-	Colour = PIXPACK(0xBBB0A0);
+	Colour = 0xBBB0A0_rgb;
 	MenuVisible = 0;
 	MenuSection = SC_POWDERS;
 	Enabled = 1;
@@ -38,5 +38,5 @@ void Element::Element_DYST()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 473.0f;
-	HighTemperatureTransition = PT_DUST;
+	HighTemperatureTransition = PT_DUST; //@ DYST -> DUST
 }

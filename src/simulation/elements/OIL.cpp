@@ -4,7 +4,7 @@ void Element::Element_OIL()
 {
 	Identifier = "DEFAULT_PT_OIL";
 	Name = "OIL";
-	Colour = PIXPACK(0x404010);
+	Colour = 0x404010_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -38,5 +38,5 @@ void Element::Element_OIL()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 333.0f;
-	HighTemperatureTransition = PT_GAS;
+	HighTemperatureTransition = PT_GAS; //@ OIL -> GAS
 }

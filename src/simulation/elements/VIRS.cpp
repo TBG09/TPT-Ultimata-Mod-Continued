@@ -1,13 +1,13 @@
 #include "simulation/ElementCommon.h"
+#include "VIRS.h"
 
-int Element_VIRS_update(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
 
 void Element::Element_VIRS()
 {
 	Identifier = "DEFAULT_PT_VIRS";
 	Name = "VIRS";
-	Colour = PIXPACK(0xFE11F6);
+	Colour = 0xFE11F6_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_ORGANIC;
 	Enabled = 1;
@@ -34,15 +34,16 @@ void Element::Element_VIRS()
 	Description = "Virus. Turns everything it touches into virus.";
 
 	Properties = TYPE_LIQUID|PROP_DEADLY;
+	CarriesTypeIn = 1U << FIELD_TMP2;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 305.0f;
-	LowTemperatureTransition = PT_VRSS;
+	LowTemperatureTransition = PT_VRSS; //@ VIRS -> VRSS
 	HighTemperature = 673.0f;
-	HighTemperatureTransition = PT_VRSG;
+	HighTemperatureTransition = PT_VRSG; //@ VIRS -> VRSG
 
 	DefaultProperties.tmp4 = 250;
 
@@ -52,9 +53,11 @@ void Element::Element_VIRS()
 
 int Element_VIRS_update(UPDATE_FUNC_ARGS)
 {
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
 	//tmp3 measures how many frames until it is cured (0 if still actively spreading and not being cured)
 	//tmp4 measures how many frames until it dies
-	int r, rx, ry, rndstore = RNG::Ref().gen();
+	int rndstore = sim->rng.gen();
 	if (parts[i].tmp3)
 	{
 		parts[i].tmp3 -= (rndstore & 0x1) ? 0:1;
@@ -80,12 +83,13 @@ int Element_VIRS_update(UPDATE_FUNC_ARGS)
 		rndstore >>= 3;
 	}
 
-	for (rx=-1; rx<2; rx++)
-		for (ry=-1; ry<2; ry++)
+	for (auto rx = -1; rx <= 1; rx++)
+	{
+		for (auto ry = -1; ry <= 1; ry++)
 		{
-			if (BOUNDS_CHECK && (rx || ry))
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
 
@@ -105,15 +109,16 @@ int Element_VIRS_update(UPDATE_FUNC_ARGS)
 				}
 				else if (TYP(r) == PT_PLSM)
 				{
-					if (surround_space && RNG::Ref().chance(10 + int(sim->pv[(y+ry)/CELL][(x+rx)/CELL]), 100))
+					if (surround_space && sim->rng.chance(10 + int(sim->pv[(y+ry)/CELL][(x+rx)/CELL]), 100))
 					{
+						//@ VIRS/VRSS/VRSG + PLSM -> 2xPLSM
 						sim->create_part(i, x, y, PT_PLSM);
 						return 1;
 					}
 				}
 				//transforms things into virus here
-				else if (TYP(r) != PT_VIRS && TYP(r) != PT_VRSS && TYP(r) != PT_VRSG
-					&& !(sim->elements[TYP(r)].Properties & PROP_INDESTRUCTIBLE && TYP(r) != PT_CLNE)
+				else if (TYP(r) != PT_VIRS && TYP(r) != PT_VRSS && TYP(r) != PT_VRSG && TYP(r) != PT_DMND && TYP(r) != PT_BASE
+					&& !(elements[TYP(r)].Properties & PROP_INDESTRUCTIBLE && TYP(r) != PT_CLNE)
 					&& TYP(r) != PT_LEAD)
 				{
 					if (!(rndstore & 0x7))
@@ -141,8 +146,9 @@ int Element_VIRS_update(UPDATE_FUNC_ARGS)
 			}
 			//reset rndstore only once, halfway through
 			else if (!rx && !ry)
-				rndstore = RNG::Ref().gen();
+				rndstore = sim->rng.gen();
 		}
+	}
 	return 0;
 }
 

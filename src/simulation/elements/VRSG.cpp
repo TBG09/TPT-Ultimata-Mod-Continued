@@ -1,13 +1,13 @@
 #include "simulation/ElementCommon.h"
+#include "VIRS.h"
 
-int Element_VIRS_update(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
 
 void Element::Element_VRSG()
 {
 	Identifier = "DEFAULT_PT_VRSG";
 	Name = "VRSG";
-	Colour = PIXPACK(0xFE68FE);
+	Colour = 0xFE68FE_rgb;
 	MenuVisible = 0;
 	MenuSection = SC_GAS;
 	Enabled = 1;
@@ -34,13 +34,14 @@ void Element::Element_VRSG()
 	Description = "Gas Virus. Turns everything it touches into virus.";
 
 	Properties = TYPE_GAS|PROP_DEADLY;
+	CarriesTypeIn = 1U << FIELD_TMP2;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 673.0f;
-	LowTemperatureTransition = PT_VIRS;
+	LowTemperatureTransition = PT_VIRS; //@ VRSG -> VIRS
 	HighTemperature = ITH;
 	HighTemperatureTransition = NT;
 

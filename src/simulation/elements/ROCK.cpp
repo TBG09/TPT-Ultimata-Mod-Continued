@@ -7,7 +7,7 @@ void Element::Element_ROCK()
 {
 	Identifier = "DEFAULT_PT_ROCK";
 	Name = "ROCK";
-	Colour = PIXPACK(0x727272);
+	Colour = 0x727272_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -30,18 +30,18 @@ void Element::Element_ROCK()
 	Weight = 100;
 
 	HeatConduct = 200;
-	Description = "Rock. Solid material, CNCT can stack on top of it.";
+	Description = "Solid, melts into various elements.";
 
 	Properties = TYPE_SOLID | PROP_HOT_GLOW;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = 120;
-	HighPressureTransition = PT_STNE;
+	HighPressureTransition = PT_STNE; //@ ROCK -> STNE
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 1943.15f;
-	HighTemperatureTransition = PT_LAVA;
+	HighTemperatureTransition = PT_LAVA; //@ ROCK -> LAVA(ROCK)
 
 	Graphics = &graphics;
 	Create = &create;
@@ -69,5 +69,5 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 
 static void create(ELEMENT_CREATE_FUNC_ARGS)
 {
-	sim->parts[i].tmp2 = RNG::Ref().between(0, 10);
+	sim->parts[i].tmp2 = sim->rng.between(0, 10);
 }

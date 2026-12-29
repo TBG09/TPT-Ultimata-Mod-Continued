@@ -4,7 +4,7 @@ void Element::Element_RBDM()
 {
 	Identifier = "DEFAULT_PT_RBDM";
 	Name = "RBDM";
-	Colour = PIXPACK(0xCCCCCC);
+	Colour = 0xCCCCCC_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_EXPLOSIVE;
 	Enabled = 1;
@@ -38,5 +38,5 @@ void Element::Element_RBDM()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 312.0f;
-	HighTemperatureTransition = PT_LRBD;
+	HighTemperatureTransition = PT_LRBD; //@ RBDM -> LRBD
 }

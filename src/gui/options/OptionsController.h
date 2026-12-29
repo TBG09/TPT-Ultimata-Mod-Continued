@@ -1,8 +1,7 @@
-#ifndef OPTIONSCONTROLLER_H_
-#define OPTIONSCONTROLLER_H_
-#include "Config.h"
-
+#pragma once
 #include <functional>
+#include "simulation/SimulationSettings.h"
+#include "FpsLimit.h"
 
 class GameModel;
 class OptionsModel;
@@ -27,14 +26,24 @@ public:
 	void SetCustomGravityY(float y);
 	void SetAirMode(int airMode);
 	void SetAmbientAirTemperature(float ambientAirTemp);
+	void SetEdgePressure(float edgePressure);
+	void SetEdgeVelocityX(float edgeVelocityX);
+	void SetEdgeVelocityY(float edgeVelocityY);
+	void SetVorticityCoeff(float vorticityCoeff);
+	void SetConvectionMode(int convMode);
 	void SetEdgeMode(int edgeMode);
-	void SetTemperatureScale(int temperatureScale);
+	void SetTemperatureScale(TempScale temperatureScale);
+	void SetThreadedRendering(bool newThreadedRendering);
 	void SetFullscreen(bool fullscreen);
-	void SetAltFullscreen(bool altFullscreen);
+	void SetChangeResolution(bool newChangeResolution);
 	void SetForceIntegerScaling(bool forceIntegerScaling);
+	void SetBlurryScaling(bool newBlurryScaling);
 	void SetScale(int scale);
+	void SetGraveExitsConsole(bool graveExitsConsole);
+	void SetNativeClipoard(bool nativeClipoard);
 	void SetResizable(bool resizable);
 	void SetFastQuit(bool fastquit);
+	void SetGlobalQuit(bool newGlobalQuit);
 	void SetDecoSpace(int decoSpace);
 	void SetShowAvatars(bool showAvatars);
 	void SetMouseClickrequired(bool mouseClickRequired);
@@ -51,10 +60,12 @@ public:
 	void SetSoundEnabled(bool enabled);
 
 	void SetMomentumScroll(bool momentumScroll);
+	void SetRedirectStd(bool newRedirectStd);
+	void SetAutoStartupRequest(bool newAutoStartupRequest);
+	void SetFpsLimit(SimFpsLimit newFpsLimit);
+	void SetDrawLimit(DrawLimit newDrawLimit);
 	
 	void Exit();
 	OptionsView * GetView();
 	virtual ~OptionsController();
 };
-
-#endif /* OPTIONSCONTROLLER_H_ */

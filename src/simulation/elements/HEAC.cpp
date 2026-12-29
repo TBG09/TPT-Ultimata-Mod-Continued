@@ -7,7 +7,7 @@ void Element::Element_HEAC()
 {
 	Identifier = "DEFAULT_PT_HEAC";
 	Name = "HEAC";
-	Colour = PIXPACK(0xCB6351);
+	Colour = 0xCB6351_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -46,10 +46,6 @@ void Element::Element_HEAC()
 
 	Update = &update;
 }
-
-static const auto isInsulator = [](Simulation* a, int b) -> bool {
-	return b && (a->elements[TYP(b)].HeatConduct == 0 || (TYP(b) == PT_HSWC && a->parts[ID(b)].life != 10));
-};
 
 // If this is used elsewhere (GOLD), it should be moved into Simulation.h
 template<class BinaryPredicate>
@@ -118,36 +114,45 @@ bool CheckLine(Simulation* sim, int x1, int y1, int x2, int y2, BinaryPredicate 
 
 static int update(UPDATE_FUNC_ARGS)
 {
+	auto &sd = SimulationData::CRef();
 	const int rad = 4;
-	int rry, rrx, r, count = 0;
-	float tempAgg = 0;
+	int rry, rrx, r;
+	auto c_heat = 0.0f;
+	auto hc_total = 0.0f;
+
 	for (int rx = -1; rx <= 1; rx++)
 	{
 		for (int ry = -1; ry <= 1; ry++)
 		{
 			rry = ry * rad;
 			rrx = rx * rad;
-			if (x+rrx >= 0 && x+rrx < XRES && y+rry >= 0 && y+rry < YRES && !CheckLine(sim, x, y, x+rrx, y+rry, isInsulator))
+			if (x+rrx >= 0 && x+rrx < XRES && y+rry >= 0 && y+rry < YRES && !CheckLine(sim, x, y, x+rrx, y+rry, [&sd](Simulation* sim, int p) {
+						return p && sd.IsHeatInsulator(sim->parts[ID(p)]);
+						}))
 			{
 				r = pmap[y+rry][x+rrx];
-				if (r && sim->elements[TYP(r)].HeatConduct > 0 && (TYP(r) != PT_HSWC || parts[ID(r)].life == 10))
+				if (r && !sd.IsHeatInsulator(parts[ID(r)]))
 				{
-					count++;
-					tempAgg += parts[ID(r)].temp;
+					float hc = sd.HeatCapacityOf(parts[ID(r)]);
+					c_heat += parts[ID(r)].temp * hc;
+					hc_total += hc;
 				}
+
 				r = sim->photons[y+rry][x+rrx];
-				if (r && sim->elements[TYP(r)].HeatConduct > 0 && (TYP(r) != PT_HSWC || parts[ID(r)].life == 10))
+				if (r && !sd.IsHeatInsulator(parts[ID(r)]))
 				{
-					count++;
-					tempAgg += parts[ID(r)].temp;
+					float hc = sd.HeatCapacityOf(parts[ID(r)]);
+					c_heat += parts[ID(r)].temp * hc;
+					hc_total += hc;
 				}
 			}
 		}
 	}
 
-	if (count > 0)
+	if (hc_total > 0.0f)
 	{
-		parts[i].temp = tempAgg/count;
+		auto pt = restrict_flt(c_heat / hc_total, MIN_TEMP, MAX_TEMP);
+		parts[i].temp = pt;
 
 		for (int rx = -1; rx <= 1; rx++)
 		{
@@ -155,18 +160,17 @@ static int update(UPDATE_FUNC_ARGS)
 			{
 				rry = ry * rad;
 				rrx = rx * rad;
-				if (x+rrx >= 0 && x+rrx < XRES && y+rry >= 0 && y+rry < YRES && !CheckLine(sim, x, y, x+rrx, y+rry, isInsulator))
+				if (x+rrx >= 0 && x+rrx < XRES && y+rry >= 0 && y+rry < YRES && !CheckLine(sim, x, y, x+rrx, y+rry, [&sd](Simulation* sim, int p) {
+							return p && sd.IsHeatInsulator(sim->parts[ID(p)]);
+							}))
 				{
 					r = pmap[y+rry][x+rrx];
-					if (r && sim->elements[TYP(r)].HeatConduct > 0 && (TYP(r) != PT_HSWC || parts[ID(r)].life == 10))
-					{
-						parts[ID(r)].temp = parts[i].temp;
-					}
+					if (r && !sd.IsHeatInsulator(parts[ID(r)]))
+						parts[ID(r)].temp = pt;
+
 					r = sim->photons[y+rry][x+rrx];
-					if (r && sim->elements[TYP(r)].HeatConduct > 0 && (TYP(r) != PT_HSWC || parts[ID(r)].life == 10))
-					{
-						parts[ID(r)].temp = parts[i].temp;
-					}
+					if (r && !sd.IsHeatInsulator(parts[ID(r)]))
+						parts[ID(r)].temp = pt;
 				}
 			}
 		}

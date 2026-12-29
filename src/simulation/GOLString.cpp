@@ -1,13 +1,21 @@
 #include "GOLString.h"
-#include "client/Client.h"
 
 int ParseGOLString(const String &value)
 {
-	// * Most likely a GOL string.
-	auto it = value.begin() + 1;
 	auto begin = 0U;
 	auto stay = 0U;
 	auto states = 2U;
+	auto it = value.begin();
+
+	// Must begin with a B
+	if (it < value.end() && it[0] == 'B')
+	{
+		it += 1;
+	}
+	else
+	{
+		return -1;
+	}
 
 	// Scan 'B' section, must be between 1 and 8
 	for (; it != value.end() && it[0] >= '1' && it[0] <= '8'; ++it)
@@ -58,10 +66,10 @@ int ParseGOLString(const String &value)
 
 bool ValidateGOLName(const String &value)
 {
-	bool nameOk = true;
+	bool nameOk = !value.empty();
 	for (auto ch : value)
 	{
-		if (!((ch >= '0' && ch < '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch == '-')))
+		if (!((ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch == '-')))
 		{
 			nameOk = false;
 		}
@@ -94,32 +102,3 @@ String SerialiseGOLRule(int rule)
 	}
 	return golName.Build();
 }
-
-#ifndef RENDERER
-bool AddCustomGol(String ruleString, String nameString, unsigned int highColor, unsigned int lowColor)
-{
-	auto customGOLTypes = Client::Ref().GetPrefByteStringArray("CustomGOL.Types");
-	Json::Value newCustomGOLTypes(Json::arrayValue);
-	bool nameTaken = false;
-	for (auto gol : customGOLTypes)
-	{
-		auto parts = gol.FromUtf8().PartitionBy(' ');
-		if (parts.size())
-		{
-			if (parts[0] == nameString)
-			{
-				nameTaken = true;
-			}
-		}
-		newCustomGOLTypes.append(gol);
-	}
-	if (nameTaken)
-		return false;
-
-	StringBuilder sb;
-	sb << nameString << " " << ruleString << " " << highColor << " " << lowColor;
-	newCustomGOLTypes.append(sb.Build().ToUtf8());
-	Client::Ref().SetPref("CustomGOL.Types", newCustomGOLTypes);
-	return true;
-}
-#endif

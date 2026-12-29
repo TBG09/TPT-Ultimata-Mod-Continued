@@ -1,223 +1,304 @@
 #include "simulation/ElementCommon.h"
+#include "PLNT.h"
 
 static int update(UPDATE_FUNC_ARGS);
+static void create(ELEMENT_CREATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
-void Element_CLST_create(ELEMENT_CREATE_FUNC_ARGS);
 
-void Element::Element_SEED() {
+void Element::Element_SEED()
+{
 	Identifier = "DEFAULT_PT_SEED";
 	Name = "SEED";
-	Colour = PIXPACK(0xA3B808);
+	Colour = 0x88E788_rgb;
 	MenuVisible = 1;
-	MenuSection = SC_ORGANIC;
+	MenuSection = SC_POWDERS;
 	Enabled = 1;
 
-	Advection = 0.7f;
-	AirDrag = 0.02f * CFDS;
-	AirLoss = 0.96f;
-	Loss = 0.80f;
-	Collision = 0.0f;
-	Gravity = 0.1f;
+	Advection = 0.95f;
+	AirDrag = 0.005f * CFDS;
+	AirLoss = 0.98f;
+	Loss = 0.80;
+	Collision = -0.01f;
+	Gravity = 0.05f;
 	Diffusion = 0.00f;
 	HotAir = 0.000f	* CFDS;
 	Falldown = 1;
 
-	Flammable = 10;
+	Flammable = 0;
 	Explosive = 0;
 	Meltable = 0;
-	Hardness = 30;
-	PhotonReflectWavelengths = 0x3FFFFFC0;
+	Hardness = 19;
+	PhotonReflectWavelengths = 0xE00;
 
-	Weight = 32;
+	Weight = 36;
 
-	HeatConduct = 70;
-	Description = "Seed, sprouts into trees when planted in soil.";
+	HeatConduct = 32;
+	Description = "Seeds. Put on sand and add water to grow a tree.";
 
-	Properties = TYPE_PART;
+	Properties = TYPE_PART | PROP_NEUTPASS;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = IPH;
 	HighPressureTransition = NT;
-	LowTemperature = 273.15f - 20.0f;
-	LowTemperatureTransition = PT_SNOW;
-	HighTemperature = 273.15f + 300.0f;
-	HighTemperatureTransition = PT_FIRE;
+	LowTemperature = ITL;
+	LowTemperatureTransition = NT;
+	HighTemperature = 673.15f;
+	HighTemperatureTransition = PT_FIRE; //@ SEED -> FIRE
 
 	Update = &update;
+	Create = &create;
 	Graphics = &graphics;
-	Create = &Element_CLST_create;
 }
 
-static int update(UPDATE_FUNC_ARGS) {
-	/** 
-	 * Properties:
-	 * tmp  - Graphics speckles
-	 * tmp2 - Highest tmp felt
-	 */
+// Fields used (see also PLNT.cpp):
+// ctype, tmp-tmp4 have the same meaning as in PLNT,
+// but the first bit of ctype is used to determine whether a seed bred with another seed or not.
+// life is used as a timer.
 
-	bool near_soil = false;
-	bool near_wood = false;
-	float soil_temp = 0.0f;
+static int update(UPDATE_FUNC_ARGS)
+{
+	auto temp = parts[i].temp;
 
-	// If temp < 5 C makes a pine tree
-	// If temp < 30 C makes an oak like tree
-	// If temp < 42 C makes a palm tree
-	// Else "die"
-	if (parts[i].tmp2 <= 42.0f + 273.15f) {  // If it had been exposed to over 42 C the seed "dies"
-		int rx, ry, r;
-		for (rx = -2; rx <= 2; ++rx)
-			for (ry = -2; ry <= 2; ++ry)
-				if (BOUNDS_CHECK && (rx || ry)) {
-					r = pmap[y + ry][x + rx];
-					if (!r) continue;
-					
-					// Plant self near soil
-					if ((abs(rx) < 2 && abs(ry) < 2) && TYP(r) == PT_SOIL && (rx == 0 || ry == 0)) {
-						near_soil = true;
-						soil_temp = parts[ID(r)].temp;
-					}
-					else if (TYP(r) == PT_WOOD)
-						near_wood = true;
-				}
+	// Turn into liquid wax under high temperature and pressure
+	if (temp > 320.0f && sim->pv[y/CELL][x/CELL] > 50.0f && sim->rng.chance(1, 150))
+	{
+		//@ SEED -> MWAX
+		sim->create_part(i, x, y, PT_MWAX);
+
+		parts[i].ctype = 0;
+		parts[i].life = 0;
+		parts[i].tmp = 0;
+		parts[i].tmp2 = 0;
+		parts[i].tmp3 = 0;
+		parts[i].tmp4 = 0;
+
+		return 0;
 	}
 
-	// Grow
-	if (near_soil) {
-		// Consider direction of gravity
-		float angle = 0.0f;
-		int radius;
-		switch (sim->gravityMode) {
-			case 0: 
-				angle = -3.1415f / 2; // Grow up, normal gravity
-				break;
-			case 1:
-				angle = RNG::Ref().uniform01() * 3.1415f * 2; // No gravity, random
-				break;
-			case 2:
-				angle = atan2(y - YRES / 2, x - XRES / 2); // Radial gravity
-				break;
-		}
+	// Don't do anything at bad temperatures
+	if (temp > 343.15f || temp < 278.15f)
+	{
+		parts[i].ctype &= ~(0xFF << PLNT_LIFE); // Set water to zero
+		parts[i].life = 0;
 
-		// Grow a tree
-		if (!near_wood) {
-			// Try to grow a pine tree
-			if (soil_temp < 273.15f + 5.0f) {
-				radius = RNG::Ref().between(25, 35);
-				sim->CreateLine(x, y, x + radius * cos(angle), y + radius * sin(angle), PT_WOOD);
-				// Pine trees have slightly angled up branches
-				int sx, sy, branch_length, leaf_length;
-				for (int dy = radius; dy >= 0; dy -= 4) {
-					sx = x + dy * cos(angle), sy = y + dy * sin(angle);
-					branch_length = (1 - (float)dy / radius) * 5;
-					leaf_length = branch_length + 4;
+		return 0;
+	}
 
-					// PLNT on the branches
-					sim->CreateLine(sx, sy, sx + round(leaf_length * cos(angle - 3.1415f * 0.4f)), sy - leaf_length * cos(angle - 3.1415f * 0.4f), PT_PLNT);
-					sim->CreateLine(sx, sy, sx + round(leaf_length * cos(angle + 3.1415f * 0.4f)), sy - leaf_length * cos(angle - 3.1415f * 0.4f), PT_PLNT);
-					sim->CreateLine(sx, sy, sx + round(leaf_length * cos(angle - 3.1415f * 0.7f)), sy - leaf_length * cos(angle - 3.1415f * 0.7f), PT_PLNT);
-					sim->CreateLine(sx, sy, sx + round(leaf_length * cos(angle + 3.1415f * 0.7f)), sy - leaf_length * cos(angle - 3.1415f * 0.7f), PT_PLNT);
+	int water = (parts[i].ctype >> PLNT_LIFE) & 0xFF;
 
-					// Wood branches
-					sim->CreateLine(sx, sy, sx + round(branch_length * cos(angle - 3.1415f * 0.4f)), sy + branch_length * cos(angle - 3.1415f * 0.4f), PT_WOOD);
-					sim->CreateLine(sx, sy, sx + round(branch_length * cos(angle + 3.1415f * 0.4f)), sy + branch_length * cos(angle - 3.1415f * 0.4f), PT_WOOD);
-				}
+	// Check if we can grow
+	if (water > 3)
+	{
+		int down = Element_PLNT_detectDown(sim, x, y); // Down gravity direction
+
+		// Set a default direction if can't decide using gravity
+		if (down < 0 || down > 7)
+			down = 4;
+
+		int up = (down+4)%8;
+
+		// Check if there's SAND/SPNG under the seed particle and empty space above
+		auto downPart = pmap[y+dir3x3[down].Y][x+dir3x3[down].X];
+		if ((TYP(downPart) == PT_SAND || TYP(downPart) == PT_SPNG) && !TYP(pmap[y+dir3x3[up].Y][x+dir3x3[up].X]))
+		{
+			if (parts[i].life > 200)
+			{
+				// Start growth
+				//@ SEED -> PLNT
+				sim->part_change_type(i, x, y, PT_PLNT);
+
+				parts[i].ctype &= ~((7 << PLNT_DIR) | (3 << PLNT_PHASE)); // Clear direction and phase
+				parts[i].ctype |= ((up & 7) << PLNT_DIR) | 1; // Set initial growth direction and growth bit
+				parts[i].life = 15*water; // Make the first branch longer
+
+				return 1;
 			}
-			// Try to grow an oak tree
-			else if (soil_temp < 273.15f + 30.0f) {
-				radius = RNG::Ref().between(5, 10);
-				int topx = x + radius * cos(angle);
-				int topy = y + radius * sin(angle);
-				sim->CreateLine(x, y, topx, topy, PT_WOOD);
-				
-				float temp = 0.0f;
-				int branch_size, tx, ty;
-				int radius = RNG::Ref().between(5, 8);
+			else
+				parts[i].life++;
+		}
+		else
+			parts[i].life = 0; // Reset growth counter if we lost contact with ground
+	}
 
-				for (unsigned int k = 0; k < 2; ++k) {
-					temp = (k == 1 ? -1 : 1) * RNG::Ref().uniform01() * 3.1415f / 3;
-					branch_size = RNG::Ref().between(5, 10);
-					tx = topx + cos(angle + temp) * branch_size;
-					ty = topy + sin(angle + temp) * branch_size;
+	for (auto rx = -1; rx <= 1; rx++)
+		for (auto ry = -1; ry <= 1; ry++)
+			if (rx || ry)
+			{
+				auto r = pmap[y+ry][x+rx];
 
-					sim->CreateLine(topx, topy, tx, ty, PT_WOOD);
-				
-					// Leaf
-					for (int dx = -radius; dx <= radius; ++dx)
-						for (int dy = -radius; dy <= radius; ++dy) {
-							if (RNG::Ref().chance(6, 10) && dx * dx + dy * dy < radius * radius)
-								sim->create_part(-1, tx + dx, ty + dy, PT_PLNT);
+				switch (TYP(r))
+				{
+					case PT_WATR: // Drink water
+						if (water < 31)
+						{
+							sim->kill_part(ID(r));
+							water++;
+							parts[i].life = 0;
 						}
-					}
-			}
-			// Try to grow a palm tree
-			else if (soil_temp < 273.15f + 42.0f) {
-				radius = RNG::Ref().between(5, 15);
-				int topx = x + radius * cos(angle);
-				int topy = y + radius * sin(angle);
-				int mx = x + (topx - x) / 2;
-				int my = y + (topy - y) / 2;
-				int diffx = RNG::Ref().between(-3, 3);
-				int diffy = RNG::Ref().between(-3, 3);
+						break;
+					case PT_DEUT: // Heavy water allows extra growth
+						if (water < 255)
+						{
+							sim->kill_part(ID(r));
+							water++;
+							parts[i].life = 0;
+						}
+						break;
+					case PT_CBNW:
+					case PT_DSTW: // Distilled or carbonated water is allowed only in very limited amount
+						if (water < 3)
+						{
+							sim->kill_part(ID(r));
+							water++;
+							parts[i].life = 0;
+						}
+						break;
+					case PT_SLTW: // Salty water is harmful
+						if (water > 0)
+						{
+							sim->kill_part(ID(r));
+							water--;
+							parts[i].life = 0;
+						}
+						break;
+					case PT_SPNG: // Allow absorbing some water from SPNG
+						if (water < 15 && parts[ID(r)].life > 0)
+						{
+							parts[ID(r)].life--;
+							water++;
+							parts[i].life = 0;
+						}
+						break;
+					case PT_SEED: // Breed with another seed
+						if (water > 0 && !(parts[i].ctype & 1) && !(parts[ID(r)].ctype & 1) && sim->rng.chance(1, 10))
+						{
+							auto ac = parts[i].ctype;
+							auto bc = parts[ID(r)].ctype;
 
-				// Trunk is "curved"
-				sim->CreateLine(x, y, mx + diffx, my + diffy, PT_WOOD);
-				sim->CreateLine(mx + diffx, my + diffy, topx, topy, PT_WOOD);
+							std::array<int, 4> old_tmpsi = {{parts[i].tmp, parts[i].tmp2, parts[i].tmp3, parts[i].tmp4}};
+							std::array<int, 4> old_tmpsr = {{parts[ID(r)].tmp, parts[ID(r)].tmp2, parts[ID(r)].tmp3, parts[ID(r)].tmp4}};
+							std::array<int*, 4> new_tmpsi = {{&parts[i].tmp, &parts[i].tmp2, &parts[i].tmp3, &parts[i].tmp4}};
+							std::array<int*, 4> new_tmpsr = {{&parts[ID(r)].tmp, &parts[ID(r)].tmp2, &parts[ID(r)].tmp3, &parts[ID(r)].tmp4}};
 
-				// Draw 4 "palm" leaves
-				float leaf_angle;
-				int lx, ly, lmx, lmy;
-				int leaf_size = 10;
-				for (unsigned int k = 0; k < 4; ++k) {
-					leaf_angle = (k / 2 + 1) * (3.1415f / 4) * (k % 2 == 0 ? -1 : 1);
-					lx = topx + leaf_size * cos(angle + leaf_angle);
-					ly = topy + leaf_size * sin(angle + leaf_angle);
-					lmx = topx + leaf_size * cos(angle + leaf_angle * 0.8f);
-					lmy = topy + leaf_size * sin(angle + leaf_angle * 0.8f);
+							// We set breeding bits, so these seeds will no longer breed with others
+							parts[i].ctype = 1;
+							parts[ID(r)].ctype = 1;
 
-					sim->CreateLine(topx, topy, lmx, lmy, PT_PLNT);
-					sim->CreateLine(lmx, lmy, lx, ly, PT_PLNT);
+							// Inherit colour
+							for(int ind = 0; ind < 3; ind++)
+							{
+								std::array<std::array<int, 2>, 2> bits;
+
+								for(int kid = 0; kid < 2; kid++)
+								{
+									// Decide which allele is chosen from the first parent
+									if (sim->rng.chance(1, 2))
+										bits[kid][0] = (ac & (1 << (2*ind + PLNT_COLOUR))) != 0;
+									else
+										bits[kid][0] = (ac & (1 << (1 + 2*ind + PLNT_COLOUR))) != 0;
+
+									// ... from the second parent
+									if (sim->rng.chance(1, 2))
+										bits[kid][1] = (bc & (1 << (2*ind + PLNT_COLOUR))) != 0;
+									else
+										bits[kid][1] = (bc & (1 << (1 + 2*ind + PLNT_COLOUR))) != 0;
+								}
+
+								// Set the corresponding genes
+								parts[i].ctype |= bits[0][0] << (2*ind + PLNT_COLOUR);
+								parts[i].ctype |= bits[0][1] << (1 + 2*ind + PLNT_COLOUR);
+
+								parts[ID(r)].ctype |= bits[1][0] << (2*ind + PLNT_COLOUR);
+								parts[ID(r)].ctype |= bits[1][1] << (1 + 2*ind + PLNT_COLOUR);
+							}
+
+							// Inherit the branching part of tmp - tmp4
+							for(int ind = 0; ind < 5; ind++)
+							{
+								// Loop over tmp - tmp4
+								for(int field = 0; field < 4; field++)
+								{
+									*(new_tmpsi[field]) |= sim->rng.chance(1, 2) ?
+										(old_tmpsi[field] & (1 << ind)) : (old_tmpsr[field] & (1 << ind));
+									*(new_tmpsr[field]) |= sim->rng.chance(1, 2) ?
+										(old_tmpsi[field] & (1 << ind)) : (old_tmpsr[field] & (1 << ind));
+								}
+							}
+
+							// Inherit the phases part of tmp - tmp4
+							for(int ind = 5; ind < PLNT_TOTAL_TMP; ind += 2)
+							{
+								// Loop over tmp - tmp4
+								for(int field = 0; field < 4; field++)
+								{
+									*(new_tmpsi[field]) |= sim->rng.chance(1, 2) ?
+										(old_tmpsi[field] & (3 << ind)) : (old_tmpsr[field] & (3 << ind));
+									*(new_tmpsr[field]) |= sim->rng.chance(1, 2) ?
+										(old_tmpsi[field] & (3 << ind)) : (old_tmpsr[field] & (3 << ind));
+								}
+							}
+						}
+						break;
+					default:
+						continue;
 				}
 			}
 
-			// Planted, commit die
-			sim->part_change_type(i, x, y, PT_WOOD);
-			return 1;
-		}
+	// Update water counter
+	parts[i].ctype &= ~(0xFF << PLNT_LIFE);
+	parts[i].ctype |= (water & 0xFF) << PLNT_LIFE;
 
-		// Grow grass
-		else {
-			radius = RNG::Ref().between(0, 4);
-			sim->CreateLine(x, y, x + radius * cos(angle), y + radius * sin(angle), PT_PLNT);
-
-			// Planted, commit die
-			parts[i].tmp = 0; // Avoid VINE growth
-			sim->part_change_type(i, x, y, PT_PLNT);
-			return 1;
-		}
-	}
-
-	// Save max temp
-	if (parts[i].temp > 350 && parts[i].temp > parts[i].tmp2)
-		parts[i].tmp2 = (int)parts[i].temp;
 	return 0;
 }
 
-static int graphics(GRAPHICS_FUNC_ARGS) {
-	int z = (cpart->tmp - 5) * 8;//speckles!
-	*colr += z;
-	*colg += z;
-	*colb += z;
+static void create(ELEMENT_CREATE_FUNC_ARGS)
+{
+	sim->parts[i].ctype = 0b111011'000'00'0;
 
-	float maxtemp = std::max((float)cpart->tmp2, cpart->temp);
-	if (maxtemp > 300) {
-		*colr += (int)restrict_flt((maxtemp - 300) / 5, 0, 58);
-		*colg -= (int)restrict_flt((maxtemp - 300) / 2, 0, 102);
-		*colb += (int)restrict_flt((maxtemp - 300) / 5, 0, 70);
+	int down = Element_PLNT_detectDown(sim, x, y); // Down gravity direction
+
+	// Use random down direction if can't decide using gravity
+	if (down < 0 || down > 7)
+		down = sim->rng.between(0, 7);
+
+	int up = (down+4)%8; // Up gravity direction
+
+	sim->parts[i].ctype |= (up & 7) << PLNT_DIR;
+	sim->parts[i].tmp = 0;
+	sim->parts[i].tmp2 = 0;
+	sim->parts[i].tmp3 = 0;
+	sim->parts[i].tmp4 = 0;
+
+	for(int ind = 0; ind < PLNT_TOTAL_TMP; ind++)
+	{
+		if(sim->rng.chance(1, 2))
+			sim->parts[i].tmp |= (1<<ind);
+		if(sim->rng.chance(1, 2))
+			sim->parts[i].tmp2 |= (1<<ind);
+		if(sim->rng.chance(1, 2))
+			sim->parts[i].tmp3 |= (1<<ind);
+		if(sim->rng.chance(1, 2))
+			sim->parts[i].tmp4 |= (1<<ind);
 	}
-	else if (maxtemp < 273) {
-		*colg += (int)restrict_flt((273 - maxtemp) / 4, 0, 255);
-		*colb += (int)restrict_flt((273 - maxtemp) / 1.5, 0, 255);
+}
+
+static int graphics(GRAPHICS_FUNC_ARGS)
+{
+	int water = (cpart->ctype >> PLNT_LIFE) & 0xFF;
+
+	if (water > 3) // Ready for growth
+	{
+		*colr -= 50;
+		*colg -= 50;
+		*colb -= 50;
 	}
+	else if (water > 0) // Had a sip of water
+	{
+		*colr -= 25;
+		*colg -= 25;
+		*colb -= 25;
+	}
+
 	return 0;
 }

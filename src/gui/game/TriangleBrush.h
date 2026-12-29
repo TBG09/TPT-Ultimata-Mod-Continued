@@ -1,28 +1,17 @@
-/*
- * TriangleBrush.h
- *
- *  Created on: Jan 26, 2012
- *      Author: Savely Skresanov
- */
-
-#ifndef TRIANGLEBRUSH_H_
-#define TRIANGLEBRUSH_H_
-
-#include <cmath>
+#pragma once
 #include "Brush.h"
+#include <cmath>
 
 class TriangleBrush: public Brush
 {
 public:
-	TriangleBrush(ui::Point size_):
-		Brush(size_)
+	virtual ~TriangleBrush() override = default;
+
+	PlaneAdapter<std::vector<unsigned char>> GenerateBitmap() const override
 	{
-		SetRadius(size_);
-	};
-	void GenerateBitmap() override
-	{
-		delete[] bitmap;
-		bitmap = new unsigned char[size.X*size.Y];
+		ui::Point size = radius * 2 + Vec2{ 1, 1 };
+		PlaneAdapter<std::vector<unsigned char>> bitmap(size);
+
 		int rx = radius.X;
 		int ry = radius.Y;
 		for(int x = -rx; x <= rx; x++)
@@ -31,46 +20,60 @@ public:
 			{
 				if ((abs((rx+2*x)*ry+rx*y) + abs(2*rx*(y-ry)) + abs((rx-2*x)*ry+rx*y))<=(4*rx*ry))
 				{
-					bitmap[(y+ry)*(size.X)+x+rx] = 255;
+					bitmap[{ x+rx, y+ry }] = 255;
 				}
 				else
 				{
-					bitmap[(y+ry)*(size.X)+x+rx] = 0;
+					bitmap[{ x+rx, y+ry }] = 0;
 				}
 			}
 		}
+		return bitmap;
+	}
+
+	std::unique_ptr<Brush> Clone() const override
+	{
+		return std::make_unique<TriangleBrush>(*this);
 	}
 };
-
-class HollowTriangleBrush: public Brush {
+class HollowTriangleBrush: public Brush
+{
 public:
-	HollowTriangleBrush(ui::Point size_):
-		Brush(size_) {
-		SetRadius(size_);
-	};
-	void GenerateBitmap() override {
-		delete[] bitmap;
-		bitmap = new unsigned char[size.X*size.Y];
+	virtual ~HollowTriangleBrush() override = default;
+
+	PlaneAdapter<std::vector<unsigned char>> GenerateBitmap() const override
+	{
+		ui::Point size = radius * 2 + Vec2{ 1, 1 };
+		PlaneAdapter<std::vector<unsigned char>> bitmap(size);
+
 		int rx = radius.X;
 		int ry = radius.Y;
-		for(int x = -rx; x <= rx; x++) {
-			for(int y = -ry; y <= ry; y++) {
+		for (int x = -rx; x <= rx; x++)
+		{
+			for (int y = -ry; y <= ry; y++)
+			{
 				if ((abs((rx+2*x)*ry+rx*y) + abs(2*rx*(y-ry)) + abs((rx-2*x)*ry+rx*y))<=(4*rx*ry))
-					bitmap[(y+ry)*(size.X)+x+rx] = 255;
+					bitmap[{ x+rx, y+ry }] = 255;
 				else
-					bitmap[(y+ry)*(size.X)+x+rx] = 0;
+					bitmap[{ x+rx, y+ry }] = 0;
 			}
 		}
 
 		// Clear inner
 		rx--; ry--;
-		for(int x = -rx; x <= rx; x++) {
-			for(int y = -ry; y <= ry; y++) {
+		for (int x = -rx; x <= rx; x++)
+		{
+			for (int y = -ry; y <= ry; y++)
+			{
 				if ((abs((rx+2*x)*ry+rx*y) + abs(2*rx*(y-ry)) + abs((rx-2*x)*ry+rx*y))<=(4*rx*ry))
-					bitmap[(y+ry+1)*(size.X)+x+rx+1] = 0;
+					bitmap[{ x+rx+1, y+ry+1 }] = 0;
 			}
 		}
+		return bitmap;
+	}
+
+	std::unique_ptr<Brush> Clone() const override
+	{
+		return std::make_unique<HollowTriangleBrush>(*this);
 	}
 };
-
-#endif /* TRIANGLEBRUSH_H_ */

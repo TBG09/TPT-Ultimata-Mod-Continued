@@ -1,4 +1,5 @@
 #include "simulation/ElementCommon.h"
+#include "BOMB.h"
 
 static int update(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
@@ -7,7 +8,7 @@ void Element::Element_BOMB()
 {
 	Identifier = "DEFAULT_PT_BOMB";
 	Name = "BOMB";
-	Colour = PIXPACK(0xFFF288);
+	Colour = 0xFFF288_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_EXPLOSIVE;
 	Enabled = 1;
@@ -48,66 +49,96 @@ void Element::Element_BOMB()
 	Graphics = &graphics;
 }
 
+void Element_BOMB_explode(Simulation* sim, int x, int y)
+{
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
+	const int rad = 8;
+
+	for (auto nxj=-rad; nxj<=rad; nxj++)
+	{
+		for (auto nxi=-rad; nxi<=rad; nxi++)
+		{
+			if ((nxi*nxi + nxj*nxj) <= rad*rad)
+			{
+				int ynxj = y+nxj, xnxi = x+nxi;
+
+				if (!InBounds(xnxi, ynxj))
+					continue;
+
+				auto r = sim->pmap[ynxj][xnxi];
+				auto nt = TYP(r);
+				if (!(elements[nt].Properties & PROP_INDESTRUCTIBLE) && nt!=PT_DMND && nt!=PT_CLNE && nt!=PT_PCLN && nt!=PT_BCLN && nt!=PT_VIBR)
+				{
+					if (nt)
+						sim->kill_part(ID(r));
+					sim->pv[ynxj/CELL][xnxi/CELL] += 0.1f;
+					//@ BOMB -> EMBR
+					auto nb = sim->create_part(-3, xnxi, ynxj, PT_EMBR);
+					if (nb!=-1)
+					{
+						sim->parts[nb].tmp = 2;
+						sim->parts[nb].life = 2;
+						sim->parts[nb].temp = MAX_TEMP;
+					}
+				}
+			}
+		}
+	}
+	for (auto nxj=-(rad+1); nxj<=(rad+1); nxj++)
+	{
+		for (auto nxi=-(rad+1); nxi<=(rad+1); nxi++)
+		{
+			if ((nxi*nxi + nxj*nxj) <= (rad+1)*(rad+1))
+			{
+				int ynxj = y+nxj, xnxi = x+nxi;
+
+				if (!InBounds(xnxi, ynxj))
+					continue;
+
+				if (TYP(sim->pmap[ynxj][xnxi]))
+					continue;
+
+				//@ BOMB -> EMBR
+				auto nb = sim->create_part(-3, xnxi, ynxj, PT_EMBR);
+				if (nb!=-1)
+				{
+					sim->parts[nb].tmp = 0;
+					sim->parts[nb].life = 50;
+					sim->parts[nb].temp = MAX_TEMP;
+					sim->parts[nb].vx = float(sim->rng.between(-20, 20));
+					sim->parts[nb].vy = float(sim->rng.between(-20, 20));
+				}
+			}
+		}
+	}
+}
+
 static int update(UPDATE_FUNC_ARGS)
 {
-	int r, rx, ry, rt, nb;
-
-	for (rx=-1; rx<2; rx++)
-		for (ry=-1; ry<2; ry++)
-			if (BOUNDS_CHECK && (rx || ry))
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
+	for (auto rx = -1; rx <= 1; rx++)
+	{
+		for (auto ry = -1; ry <= 1; ry++)
+		{
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
-				rt = TYP(r);
-				if ((!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && 
-					rt!=PT_BOMB && rt!=PT_EMBR && rt!=PT_CLNE && rt!=PT_PCLN && rt!=PT_BCLN && rt!=PT_VIBR) ||
+				auto rt = TYP(r);
+				if ((!(elements[rt].Properties & PROP_INDESTRUCTIBLE) &&
+					rt!=PT_BOMB && rt!=PT_EMBR && rt!=PT_DMND && rt!=PT_CLNE && rt!=PT_PCLN && rt!=PT_BCLN && rt!=PT_VIBR) ||
 					TYP(sim->photons[y + ry][x + rx]) == PT_NTRI)
 				{
-					int rad = 8, nt;
-					int nxi, nxj;
 					sim->kill_part(i);
-					for (nxj=-rad; nxj<=rad; nxj++)
-						for (nxi=-rad; nxi<=rad; nxi++)
-							if ((pow((float)nxi,2))/(pow((float)rad,2))+(pow((float)nxj,2))/(pow((float)rad,2))<=1)
-							{
-								int ynxj = y + nxj, xnxi = x + nxi;
-
-								if ((ynxj < 0) || (ynxj >= YRES) || (xnxi <= 0) || (xnxi >= XRES))
-									continue;
-
-								nt = TYP(pmap[ynxj][xnxi]);
-								if (!(sim->elements[nt].Properties & PROP_INDESTRUCTIBLE) && nt!=PT_CLNE && nt!=PT_PCLN && nt!=PT_BCLN && nt!=PT_VIBR)
-								{
-									if (nt)
-										sim->kill_part(ID(pmap[ynxj][xnxi]));
-									sim->pv[(ynxj)/CELL][(xnxi)/CELL] += 0.1f;
-									nb = sim->create_part(-3, xnxi, ynxj, PT_EMBR);
-									if (nb!=-1)
-									{
-										parts[nb].tmp = 2;
-										parts[nb].life = 2;
-										parts[nb].temp = MAX_TEMP;
-									}
-								}
-							}
-					for (nxj=-(rad+1); nxj<=(rad+1); nxj++)
-						for (nxi=-(rad+1); nxi<=(rad+1); nxi++)
-							if ((pow((float)nxi,2))/(pow((float)(rad+1),2))+(pow((float)nxj,2))/(pow((float)(rad+1),2))<=1 && !TYP(pmap[y+nxj][x+nxi]))
-							{
-								nb = sim->create_part(-3, x+nxi, y+nxj, PT_EMBR);
-								if (nb!=-1)
-								{
-									parts[nb].tmp = 0;
-									parts[nb].life = 50;
-									parts[nb].temp = MAX_TEMP;
-									parts[nb].vx = float(RNG::Ref().between(-20, 20));
-									parts[nb].vy = float(RNG::Ref().between(-20, 20));
-								}
-							}
+					Element_BOMB_explode(sim, x, y);
 					return 1;
 				}
 			}
+		}
+	}
 	return 0;
 }
 

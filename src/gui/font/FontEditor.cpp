@@ -1,21 +1,19 @@
+#include "FontEditor.h"
+#include "bzip2/bz2wrap.h"
+#include "gui/interface/Textbox.h"
+#include "gui/interface/Engine.h"
+#include "gui/interface/Point.h"
+#include "gui/interface/Button.h"
+#include "gui/interface/ScrollPanel.h"
+#include "graphics/Graphics.h"
+#include "SimulationConfig.h"
 #include <stdexcept>
 #include <fstream>
 #include <iterator>
 #include <iomanip>
 #include <iostream>
-
-#include "FontEditor.h"
-#include "bzip2/bz2wrap.h"
-
-#include "Config.h"
-#include "gui/interface/Textbox.h"
-#include "gui/interface/Engine.h"
-#include "gui/interface/Point.h"
-#include "gui/interface/Button.h"
-#include "gui/interface/Mouse.h"
-#include "gui/interface/Keys.h"
-#include "gui/interface/ScrollPanel.h"
-#include "graphics/Graphics.h"
+#include <cstdint>
+#include <SDL.h>
 
 extern unsigned char *font_data;
 extern unsigned int *font_ptrs;
@@ -30,21 +28,21 @@ void FontEditor::ReadDataFile(ByteString dataFile)
 	file.seekg(0, std::ios_base::end);
 	std::vector<char> fileData(file.tellg());
 	file.seekg(0);
-	file.read(&fileData[0], fileData.size());
+	file.read(fileData.data(), fileData.size());
 	file.close();
 
 	std::vector<char> fontDataBuf;
 	std::vector<int> fontPtrsBuf;
 	std::vector< std::array<int, 2> > fontRangesBuf;
-	if (BZ2WDecompress(fontDataBuf, fileData.data(), fileData.size()) != BZ2WDecompressOk)
+	if (BZ2WDecompress(fontDataBuf, fileData) != BZ2WDecompressOk)
 	{
 		throw std::runtime_error("Could not decompress font data");
 	}
 	int first = -1;
 	int last = -1;
-	char *begin = &fontDataBuf[0];
-	char *ptr = &fontDataBuf[0];
-	char *end = &fontDataBuf[0] + fontDataBuf.size();
+	char *begin = fontDataBuf.data();
+	char *ptr = fontDataBuf.data();
+	char *end = fontDataBuf.data() + fontDataBuf.size();
 	while (ptr != end)
 	{
 		if (ptr + 4 > end)
@@ -133,7 +131,7 @@ void FontEditor::WriteDataFile(ByteString dataFile, std::vector<unsigned char> c
 	}
 
 	std::vector<char> compressed;
-	if (BZ2WCompress(compressed, uncompressed.data(), uncompressed.size()) != BZ2WCompressOk)
+	if (BZ2WCompress(compressed, uncompressed) != BZ2WCompressOk)
 	{
 		throw std::runtime_error("Could not compress font data");
 	}
@@ -250,7 +248,7 @@ public:
 	}
 };
 
-#define FONT_SCALE 16
+constexpr int FONT_SCALE = 16;
 FontEditor::FontEditor(ByteString _dataFile):
 	ui::Window(ui::Point(0, 0), ui::Point(WINDOWW, WINDOWH)),
 	dataFile(_dataFile),
@@ -340,6 +338,13 @@ FontEditor::FontEditor(ByteString _dataFile):
 	} });
 	AddComponent(showRulers);
 
+	currentX += 28;
+
+	ui::Button *upButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), "UP");
+	currentX += 21;
+	upButton->SetActionCallback({ [this] { Translate(fontPixels[currentChar], 0, -1); } });
+	AddComponent(upButton);
+
 	baseline += 18;
 	currentX = 1;
 	
@@ -353,6 +358,20 @@ FontEditor::FontEditor(ByteString _dataFile):
 		} });
 		AddComponent(colorComponent);
 	}
+
+	currentX += 83;
+
+	ui::Button *leftButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), "LT");
+	currentX += 21;
+	leftButton->SetActionCallback({ [this] { Translate(fontPixels[currentChar], -1, 0); } });
+	AddComponent(leftButton);
+
+	currentX += 21;
+
+	ui::Button *rightButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), "RT");
+	currentX += 21;
+	rightButton->SetActionCallback({ [this] { Translate(fontPixels[currentChar], 1, 0); } });
+	AddComponent(rightButton);
 
 	baseline += 18;
 	currentX = 1;
@@ -368,6 +387,56 @@ FontEditor::FontEditor(ByteString _dataFile):
 	savedButton->SetToggleState(true);
 	savedButton->SetActionCallback({ [this] { Save(); } });
 	AddComponent(savedButton);
+
+	currentX += 10;
+
+	ui::Button *swapLeftButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), "<");
+	currentX += 21;
+	swapLeftButton->SetActionCallback({ [this] {
+		if (currentChar > 0)
+		{
+			Swap(currentChar, currentChar - 1);
+			currentChar--;
+			UpdateCharNumber();
+		}
+	} });
+	AddComponent(swapLeftButton);
+
+	ui::Textbox *swapTextbox = new ui::Textbox(ui::Point(currentX, baseline), ui::Point(35, 17));
+	currentX += 36;
+	AddComponent(swapTextbox);
+
+	ui::Button *swapButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(30, 17), "Swap");
+	currentX += 31;
+	swapButton->SetActionCallback({ [this, swapTextbox] {
+		auto num = swapTextbox->GetText().ToNumber<unsigned int>(Format::Hex(), true);
+		if (num != currentChar && num >= 0 && num <= 0xFFFF)
+		{
+			Swap(currentChar, num);
+			currentChar = num;
+			UpdateCharNumber();
+		}
+	} });
+	AddComponent(swapButton);
+
+	ui::Button *swapRightButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), ">");
+	currentX += 21;
+	swapRightButton->SetActionCallback({ [this] {
+		if (currentChar < 0xFFFF)
+		{
+			Swap(currentChar, currentChar + 1);
+			currentChar++;
+			UpdateCharNumber();
+		}
+	} });
+	AddComponent(swapRightButton);
+
+	currentX += 51;
+
+	ui::Button *downButton = new ui::Button(ui::Point(currentX, baseline), ui::Point(20, 17), "DN");
+	currentX += 21;
+	downButton->SetActionCallback({ [this] { Translate(fontPixels[currentChar], 0, 1); } });
+	AddComponent(downButton);
 
 	baseline += 18;
 	
@@ -399,6 +468,10 @@ FontEditor::FontEditor(ByteString _dataFile):
 					if(str[split1.PositionAfter()] == ':')
 						if(String::Split split2 = str.SplitNumber(ch2, Format::Hex(), split1.PositionAfter() + 1))
 						{
+							if (ch2 - ch1 > 0xFFFF)
+							{
+								break;
+							}
 							for(unsigned int ch = ch1; ch <= ch2; ch++)
 								text << String::value_type(ch);
 							at = split2.PositionAfter();
@@ -481,31 +554,31 @@ void FontEditor::OnDraw()
 		std::array<std::array<char, MAX_WIDTH>, FONT_H> const &pixels = fontPixels[currentChar];
 
 		int areaWidth = 8 + width * FONT_SCALE + 8;
-		g->fillrect(0, 0, areaWidth, 8 + FONT_H * FONT_SCALE + 4 + FONT_H + 4, bgR, bgG, bgB, 255);
+		g->DrawFilledRect(RectSized(Vec2{ 0, 0 }, Vec2{ areaWidth, 8 + FONT_H * FONT_SCALE + 4 + FONT_H + 4 }), RGB(bgR, bgG, bgB));
 		for(int j = 0; j < FONT_H; j++)
 			for(int i = 0; i < width; i++)
-				g->fillrect(8 + i * FONT_SCALE, 8 + j * FONT_SCALE, FONT_SCALE - grid, FONT_SCALE - grid, fgR, fgG, fgB, pixels[j][i] * 255 / 3);
+				g->BlendFilledRect(RectSized(Vec2{ 8 + i * FONT_SCALE, 8 + j * FONT_SCALE }, Vec2{ FONT_SCALE - grid, FONT_SCALE - grid }), RGBA(fgR, fgG, fgB, pixels[j][i] * 255 / 3));
 
 		for(int j = 0; j < FONT_H; j++)
 			for(int i = 0; i < width; i++)
-				g->blendpixel(8 + i, 8 + FONT_H * FONT_SCALE + 4 + j, fgR, fgG, fgB, pixels[j][i] * 255 / 3);
+				g->BlendPixel({ 8 + i, 8 + FONT_H * FONT_SCALE + 4 + j }, RGBA(fgR, fgG, fgB, pixels[j][i] * 255 / 3));
 
 
 		if(rulers)
 		{
-			g->draw_line(0, 7 + 0 * FONT_SCALE , areaWidth - 1, 7 + 0 * FONT_SCALE, 128, 128, 128, 255);
-			g->draw_line(0, 7 + 2 * FONT_SCALE , areaWidth - 1, 7 + 2 * FONT_SCALE, 128, 128, 128, 255);
-			g->draw_line(0, 7 + 4 * FONT_SCALE , areaWidth - 1, 7 + 4 * FONT_SCALE, 128, 128, 128, 255);
-			g->draw_line(0, 7 + 9 * FONT_SCALE , areaWidth - 1, 7 + 9 * FONT_SCALE, 128, 128, 128, 255);
-			g->draw_line(0, 7 + 12 * FONT_SCALE , areaWidth - 1, 7 + 12 * FONT_SCALE, 128, 128, 128, 255);
+			g->DrawLine({ 0, 7 + 0 * FONT_SCALE }, { areaWidth - 1, 7 + 0 * FONT_SCALE }, 0x808080_rgb);
+			g->DrawLine({ 0, 7 + 2 * FONT_SCALE }, { areaWidth - 1, 7 + 2 * FONT_SCALE }, 0x808080_rgb);
+			g->DrawLine({ 0, 7 + 4 * FONT_SCALE }, { areaWidth - 1, 7 + 4 * FONT_SCALE }, 0x808080_rgb);
+			g->DrawLine({ 0, 7 + 9 * FONT_SCALE }, { areaWidth - 1, 7 + 9 * FONT_SCALE }, 0x808080_rgb);
+			g->DrawLine({ 0, 7 + 12 * FONT_SCALE }, { areaWidth - 1, 7 + 12 * FONT_SCALE }, 0x808080_rgb);
 
-			g->draw_line(7, 8, 7, 7 + FONT_H * FONT_SCALE, 128, 128, 128, 255);
-			g->draw_line(7 + width * FONT_SCALE, 8, 7 + width * FONT_SCALE, 7 + FONT_H * FONT_SCALE, 128, 128, 128, 255);
+			g->DrawLine({ 7, 8 }, { 7, 7 + FONT_H * FONT_SCALE }, 0x808080_rgb);
+			g->DrawLine({ 7 + width * FONT_SCALE, 8}, { 7 + width * FONT_SCALE, 7 + FONT_H * FONT_SCALE }, 0x808080_rgb);
 		}
 	}
 	else
 	{
-		g->drawtext(8, 8, "No character", 255, 0, 0, 255);
+		g->BlendText({ 8, 8 }, "No character", 0xFF0000_rgb .WithAlpha(255));
 	}
 }
 
@@ -526,12 +599,24 @@ void FontEditor::OnMouseDown(int x, int y, unsigned button)
 	}
 }
 
+void FontEditor::Swap(int a, int b)
+{
+	auto swapProperty = [&](auto &map) {
+		auto nodeA = map.extract(a);
+		auto nodeB = map.extract(b);
+		if (nodeA) map.insert({ b, std::move(nodeA.mapped()) });
+		if (nodeB) map.insert({ a, std::move(nodeB.mapped()) });
+	};
+	swapProperty(fontWidths);
+	swapProperty(fontPixels);
+}
+
 void FontEditor::Translate(std::array<std::array<char, MAX_WIDTH>, FONT_H> &pixels, int dx, int dy)
 {
 	std::array<std::array<char, MAX_WIDTH>, FONT_H> old = pixels;
 	for(int j = 0; j < FONT_H; j++)
 		for(int i = 0; i < MAX_WIDTH; i++)
-			if(i - dx >= 0 && i - dx + 1 < MAX_WIDTH && j - dy >= 0 && j - dy + 1 < FONT_H)
+			if(i - dx >= 0 && i - dx < MAX_WIDTH && j - dy >= 0 && j - dy < FONT_H)
 				pixels[j][i] = old[j - dy][i - dx];
 			else
 				pixels[j][i] = 0;
@@ -540,7 +625,7 @@ void FontEditor::Translate(std::array<std::array<char, MAX_WIDTH>, FONT_H> &pixe
 
 void FontEditor::OnKeyPress(int key, int scan, bool repeat, bool shift, bool ctrl, bool alt)
 {
-	if (IsFocused(NULL))
+	if (IsFocused(nullptr))
 	{
 		switch(scan)
 		{

@@ -7,7 +7,7 @@ void Element::Element_LITH()
 {
 	Identifier = "DEFAULT_PT_LITH";
 	Name = "LITH";
-	Colour = PIXPACK(0xB6AABF);
+	Colour = 0xB6AABF_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_EXPLOSIVE;
 	Enabled = 1;
@@ -25,7 +25,7 @@ void Element::Element_LITH()
 	Flammable = 0;
 	Explosive = 0;
 	Meltable = 0;
-	Hardness = 15;
+	Hardness = 14;
 
 	Weight = 17;
 
@@ -41,7 +41,7 @@ void Element::Element_LITH()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 453.65f;
-	HighTemperatureTransition = PT_LAVA;
+	HighTemperatureTransition = PT_LAVA; //@ LITH -> LAVA(LITH/GLAS)
 
 	Update = &update;
 	Graphics = &graphics;
@@ -80,18 +80,21 @@ static int update(UPDATE_FUNC_ARGS)
 	{
 		for (int ry = -2; ry <= 2; ++ry)
 		{
-			if (BOUNDS_CHECK && (rx || ry))
+			if (rx || ry)
 			{
 				int neighborData = pmap[y + ry][x + rx];
 				if (!neighborData)
 				{
-					if (burnTimer > 1012 && RNG::Ref().chance(1, 10))
+					if (burnTimer > 1012 && sim->rng.chance(1, 10))
 					{
+						//@ LITH -> LITH + FIRE
 						sim->create_part(-1, x + rx, y + ry, PT_FIRE);
 					}
 					continue;
 				}
 				Particle &neighbor = parts[ID(neighborData)];
+
+				auto pavg = sim->parts_avg(i, ID(neighborData), PT_INSL);
 
 				switch (TYP(neighborData))
 				{
@@ -102,6 +105,7 @@ static int update(UPDATE_FUNC_ARGS)
 				case PT_CBNW:
 					if (burnTimer > 1016)
 					{
+						//@ LITH + SLTW/WATR/DSTW/CBNW -> LITH + WTRV
 						sim->part_change_type(ID(neighborData), x + rx, y + ry, PT_WTRV);
 						neighbor.temp = 440.f;
 						continue;
@@ -110,6 +114,7 @@ static int update(UPDATE_FUNC_ARGS)
 					{
 						continue;
 					}
+					//@ LITH + SLTW/WTRV/WATR/DSTW/CBNW -> LITH + H2
 					if (self.temp > 440.f)
 					{
 						burnTimer = 1024 + (storedEnergy > 24 ? 96 : storedEnergy * 4);
@@ -134,7 +139,7 @@ static int update(UPDATE_FUNC_ARGS)
 					break;
 
 				case PT_SPRK:
-					if (sim->parts_avg(i, ID(neighborData), PT_INSL) == PT_INSL)
+					if (pavg == PT_INSL || pavg == PT_RSSS)
 					{
 						break;
 					}
@@ -149,7 +154,7 @@ static int update(UPDATE_FUNC_ARGS)
 					break;
 
 				case PT_NSCN:
-					if (sim->parts_avg(i, ID(neighborData), PT_INSL) == PT_INSL)
+					if (pavg == PT_INSL || pavg == PT_RSSS)
 					{
 						break;
 					}
@@ -163,7 +168,7 @@ static int update(UPDATE_FUNC_ARGS)
 					break;
 
 				case PT_FIRE:
-					if (self.temp > 440.f && RNG::Ref().chance(1, 40) && hydrogenationFactor < 6)
+					if (self.temp > 440.f && sim->rng.chance(1, 40) && hydrogenationFactor < 6)
 					{
 						burnTimer = 1013;
 						hydrogenationFactor += 1;
@@ -171,8 +176,9 @@ static int update(UPDATE_FUNC_ARGS)
 					break;
 
 				case PT_O2:
-					if (burnTimer > 1000 && RNG::Ref().chance(1, 10))
+					if (burnTimer > 1000 && sim->rng.chance(1, 10))
 					{
+						//@ LITH + O2 -> 2xPLSM
 						sim->part_change_type(i, x, y, PT_PLSM);
 						sim->part_change_type(ID(neighborData), x + rx, y + ry, PT_PLSM);
 						sim->pv[y / CELL][x / CELL] += 4.0;
@@ -196,9 +202,9 @@ static int update(UPDATE_FUNC_ARGS)
 
 	for (int trade = 0; trade < 9; ++trade)
 	{
-		int rx = RNG::Ref().between(-3, 3);
-		int ry = RNG::Ref().between(-3, 3);
-		if (BOUNDS_CHECK && (rx || ry))
+		int rx = sim->rng.between(-3, 3);
+		int ry = sim->rng.between(-3, 3);
+		if (rx || ry)
 		{
 			int neighborData = pmap[y + ry][x + rx];
 			if (TYP(neighborData) != PT_LITH)
@@ -231,12 +237,14 @@ static int update(UPDATE_FUNC_ARGS)
 		sim->part_change_type(i, x, y, PT_LAVA);
 		if (carbonationFactor < 3)
 		{
-			self.temp = 500.f + storedEnergy * 10;
+			self.temp = restrict_flt(500.f + storedEnergy * 10, MIN_TEMP, MAX_TEMP);
+			//@ LITH -> LAVA(LITH)
 			self.ctype = PT_LITH;
 		}
 		else
 		{
-			self.temp = 2000.f + storedEnergy * 10;
+			self.temp = restrict_flt(2000.f + storedEnergy * 10, MIN_TEMP, MAX_TEMP);
+			//@ LITH -> LAVA(GLAS)
 			self.ctype = PT_GLAS;
 		}
 	}
@@ -248,16 +256,16 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 	// Exploding lith
 	if (cpart->life >= 1000)
 	{
-		int colour = 0xFFA040;
-		*colr = PIXR(colour);
-		*colg = PIXG(colour);
-		*colb = PIXB(colour);
+		auto colour = 0xFFA040_rgb;
+		*colr = colour.Red;
+		*colg = colour.Green;
+		*colb = colour.Blue;
 		*pixel_mode |= PMODE_FLARE | PMODE_GLOW;
 	}
 	// Charged lith
 	else if (cpart->ctype > 0)
 	{
-		int mult = RNG::Ref().between(cpart->ctype / 3, cpart->ctype) / 15;
+		int mult = gfctx.rng.between(cpart->ctype / 3, cpart->ctype) / 15;
 		mult = std::min(6, mult);
 		*colr -= 30 * mult;
 		*colb += 20 * mult;

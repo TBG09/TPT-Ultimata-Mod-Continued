@@ -4,7 +4,7 @@ void Element::Element_GUNP()
 {
 	Identifier = "DEFAULT_PT_GUNP";
 	Name = "GUN";
-	Colour = PIXPACK(0xC0C0D0);
+	Colour = 0xC0C0D0_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_EXPLOSIVE;
 	Enabled = 1;
@@ -38,5 +38,5 @@ void Element::Element_GUNP()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 673.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ GUNP -> FIRE
 }

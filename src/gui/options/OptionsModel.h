@@ -1,8 +1,7 @@
-#ifndef OPTIONSMODEL_H_
-#define OPTIONSMODEL_H_
-#include "Config.h"
-
+#pragma once
 #include <vector>
+#include "simulation/SimulationSettings.h"
+#include "FpsLimit.h"
 
 class GameModel;
 class Simulation;
@@ -30,10 +29,22 @@ public:
 	void SetAirMode(int airMode);
 	float GetAmbientAirTemperature();
 	void SetAmbientAirTemperature(float ambientAirTemp);
+	float GetEdgePressure();
+	void SetEdgePressure(float edgePressure);
+	float GetEdgeVelocityX();
+	void SetEdgeVelocityX(float edgeVelocityX);
+	float GetEdgeVelocityY();
+	void SetEdgeVelocityY(float edgeVelocityY);
+	float GetVorticityCoeff();
+	void SetVorticityCoeff(float vorticityCoeff);
+	int GetConvectionMode();
+	void SetConvectionMode(int convMode);
 	int GetEdgeMode();
 	void SetEdgeMode(int edgeMode);
-	int GetTemperatureScale();
-	void SetTemperatureScale(int temperatureScale);
+	TempScale GetTemperatureScale();
+	void SetTemperatureScale(TempScale temperatureScale);
+	int GetThreadedRendering();
+	void SetThreadedRendering(bool newThreadedRendering);
 	int GetGravityMode();
 	void SetGravityMode(int gravityMode);
 	float GetCustomGravityX();
@@ -42,16 +53,24 @@ public:
 	void SetCustomGravityY(float y);
 	int GetScale();
 	void SetScale(int scale);
+	bool GetGraveExitsConsole();
+	void SetGraveExitsConsole(bool graveExitsConsole);
+	bool GetNativeClipoard();
+	void SetNativeClipoard(bool nativeClipoard);
 	bool GetResizable();
 	void SetResizable(bool resizable);
 	bool GetFullscreen();
 	void SetFullscreen(bool fullscreen);
-	bool GetAltFullscreen();
-	void SetAltFullscreen(bool oldFullscreen);
+	bool GetChangeResolution();
+	void SetChangeResolution(bool newChangeResolution);
 	bool GetForceIntegerScaling();
 	void SetForceIntegerScaling(bool forceIntegerScaling);
+	bool GetBlurryScaling();
+	void SetBlurryScaling(bool newBlurryScaling);
 	bool GetFastQuit();
 	void SetFastQuit(bool fastquit);
+	bool GetGlobalQuit();
+	void SetGlobalQuit(bool newGlobalQuit);
 	int GetDecoSpace();
 	void SetDecoSpace(int decoSpace);
 	bool GetMouseClickRequired();
@@ -80,7 +99,13 @@ public:
 	void SetSoundEnabled(bool enabled);
 	bool GetMomentumScroll();
 	void SetMomentumScroll(bool momentumScroll);
+	bool GetRedirectStd();
+	void SetRedirectStd(bool newRedirectStd);
+	bool GetAutoStartupRequest();
+	void SetAutoStartupRequest(bool newAutoStartupRequest);
+	SimFpsLimit GetFpsLimit();
+	void SetFpsLimit(SimFpsLimit newFpsLimit);
+	DrawLimit GetDrawLimit();
+	void SetDrawLimit(DrawLimit newDrawLimit);
 	virtual ~OptionsModel();
 };
-
-#endif /* OPTIONSMODEL_H_ */

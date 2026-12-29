@@ -7,7 +7,7 @@ void Element::Element_EXOT()
 {
 	Identifier = "DEFAULT_PT_EXOT";
 	Name = "EXOT";
-	Colour = PIXPACK(0x247BFE);
+	Colour = 0x247BFE_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -34,6 +34,7 @@ void Element::Element_EXOT()
 	Description = "Exotic matter. Explodes with excess exposure to electrons. Has many other odd reactions.";
 
 	Properties = TYPE_LIQUID|PROP_NEUTPASS;
+	CarriesTypeIn = 1U << FIELD_CTYPE;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -53,18 +54,19 @@ void Element::Element_EXOT()
 
 static int update(UPDATE_FUNC_ARGS)
 {
-	int r, rt, rx, ry, trade, tym;
-	for (rx=-2; rx<=2; rx++)
-		for (ry=-2; ry<=2; ry++)
-			if (BOUNDS_CHECK && (rx || ry))
+	for (auto rx = -2; rx <= 2; rx++)
+	{
+		for (auto ry = -2; ry <= 2; ry++)
+		{
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
-				rt = TYP(r);
+				auto rt = TYP(r);
 				if (rt == PT_WARP)
 				{
-					if (parts[ID(r)].tmp2>2000 && RNG::Ref().chance(1, 100))
+					if (parts[ID(r)].tmp2>2000 && sim->rng.chance(1, 100))
 					{
 						parts[i].tmp2 += 100;
 					}
@@ -73,7 +75,7 @@ static int update(UPDATE_FUNC_ARGS)
 				{
 					if (parts[ID(r)].ctype == PT_PROT)
 						parts[i].ctype = PT_PROT;
-					if (parts[ID(r)].life == 1500 && RNG::Ref().chance(1, 1000))
+					if (parts[ID(r)].life == 1500 && sim->rng.chance(1, 1000))
 						parts[i].life = 1500;
 				}
 				else if (rt == PT_LAVA)
@@ -81,8 +83,9 @@ static int update(UPDATE_FUNC_ARGS)
 					//turn molten TTAN or molten GOLD to molten VIBR
 					if (parts[ID(r)].ctype == PT_TTAN || parts[ID(r)].ctype == PT_GOLD)
 					{
-						if (RNG::Ref().chance(1, 10))
+						if (sim->rng.chance(1, 10))
 						{
+							//@ EXOT + LAVA(TTAN/GOLD) -> LAVA(VIBR)
 							parts[ID(r)].ctype = PT_VIBR;
 							sim->kill_part(i);
 							return 1;
@@ -91,7 +94,7 @@ static int update(UPDATE_FUNC_ARGS)
 					//molten VIBR will kill the leftover EXOT though, so the VIBR isn't killed later
 					else if (parts[ID(r)].ctype == PT_VIBR)
 					{
-						if (RNG::Ref().chance(1, 1000))
+						if (sim->rng.chance(1, 1000))
 						{
 							sim->kill_part(i);
 							return 1;
@@ -107,6 +110,8 @@ static int update(UPDATE_FUNC_ARGS)
 						}
 					}
 			}
+		}
+	}
 
 	parts[i].tmp--;
 	parts[i].tmp2--;
@@ -121,6 +126,7 @@ static int update(UPDATE_FUNC_ARGS)
 		parts[i].tmp2 = 10000;
 		if (parts[i].life < 1001)
 		{
+			//@ EXOT -> WARP
 			sim->part_change_type(i, x, y, PT_WARP);
 			return 1;
 		}
@@ -131,23 +137,24 @@ static int update(UPDATE_FUNC_ARGS)
 	if (sim->pv[y/CELL][x/CELL]>200 && parts[i].temp>9000 && parts[i].tmp2>200)
 	{
 		parts[i].tmp2 = 6000;
+		//@ EXOT -> WARP
 		sim->part_change_type(i, x, y, PT_WARP);
 		return 1;
 	}
 	if (parts[i].tmp2 > 100)
 	{
-		for (trade = 0; trade < 9; trade++)
+		for (auto trade = 0; trade < 9; trade++)
 		{
-			rx = RNG::Ref().between(-2, 2);
-			ry = RNG::Ref().between(-2, 2);
-			if (BOUNDS_CHECK && (rx || ry))
+			auto rx = sim->rng.between(-2, 2);
+			auto ry = sim->rng.between(-2, 2);
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
 				if (TYP(r)==PT_EXOT && (parts[i].tmp2 > parts[ID(r)].tmp2) && parts[ID(r)].tmp2 >= 0) //diffusion
 				{
-					tym = parts[i].tmp2 - parts[ID(r)].tmp2;
+					auto tym = parts[i].tmp2 - parts[ID(r)].tmp2;
 					if (tym == 1)
 					{
 						parts[ID(r)].tmp2++;
@@ -168,6 +175,7 @@ static int update(UPDATE_FUNC_ARGS)
 	{
 		if (parts[i].temp < 50.0f)
 		{
+			//@ EXOT(PROT) -> CFLM
 			if (sim->create_part(i, x, y, PT_CFLM) != -1) // I don't see how this could fail but whatever
 			{
 				return 1;
@@ -193,7 +201,7 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 	auto c = cpart->tmp2;
 	if (cpart->life < 1001)
 	{
-		if (RNG::Ref().chance(cpart->tmp2 - 1, 1000))
+		if (gfctx.rng.chance(cpart->tmp2 - 1, 1000))
 		{
 			float frequency = 0.04045f;
 			*colr = int(sin(frequency*c + 4) * 127 + 150);

@@ -4,7 +4,7 @@ void Element::Element_LO2()
 {
 	Identifier = "DEFAULT_PT_LO2";
 	Name = "LOXY";
-	Colour = PIXPACK(0x80A0EF);
+	Colour = 0x80A0EF_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -39,5 +39,5 @@ void Element::Element_LO2()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 90.1f;
-	HighTemperatureTransition = PT_O2;
+	HighTemperatureTransition = PT_O2; //@ LO2 -> O2
 }

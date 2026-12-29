@@ -4,7 +4,7 @@ void Element::Element_DESL()
 {
 	Identifier = "DEFAULT_PT_DESL";
 	Name = "DESL";
-	Colour = PIXPACK(0x440000);
+	Colour = 0x440000_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -34,9 +34,9 @@ void Element::Element_DESL()
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = 5.0f;
-	HighPressureTransition = PT_FIRE;
+	HighPressureTransition = PT_FIRE; //@ DESL -> FIRE
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 335.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ DESL -> FIRE
 }

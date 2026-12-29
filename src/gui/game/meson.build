@@ -1,20 +1,13 @@
 powder_files += files(
 	'BitmapBrush.cpp',
 	'Brush.cpp',
-	'DecorationTool.cpp',
 	'Favorite.cpp',
 	'GameController.cpp',
 	'GameModel.cpp',
 	'GameView.cpp',
-	'GOLTool.cpp',
 	'Menu.cpp',
-	'PropertyTool.cpp',
 	'QuickOptions.cpp',
-	'SampleTool.cpp',
-	'SignTool.cpp',
 	'ToolButton.cpp',
-	'Tool.cpp',
-
 	'ConfigTool.cpp',
 	'PropertyTool2.cpp',
 	'TerrainTool.cpp',
@@ -22,4 +15,5 @@ powder_files += files(
 	'TextTool.cpp',
 	'TransformTool.cpp',
 )
-render_files += files('GameModel.cpp')
+
+subdir('tool')

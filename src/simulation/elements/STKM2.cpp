@@ -1,18 +1,15 @@
 #include "simulation/ElementCommon.h"
+#include "STKM.h"
 
 static int update(UPDATE_FUNC_ARGS);
-static void create(ELEMENT_CREATE_FUNC_ARGS);
 static bool createAllowed(ELEMENT_CREATE_ALLOWED_FUNC_ARGS);
 static void changeType(ELEMENT_CHANGETYPE_FUNC_ARGS);
-int Element_STKM_graphics(GRAPHICS_FUNC_ARGS);
-void Element_STKM_init_legs(Simulation * sim, playerst *playerp, int i);
-int Element_STKM_run_stickman(playerst *playerp, UPDATE_FUNC_ARGS);
 
 void Element::Element_STKM2()
 {
 	Identifier = "DEFAULT_PT_STKM2";
 	Name = "STK2";
-	Colour = PIXPACK(0x6464FF);
+	Colour = 0x6464FF_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SPECIAL;
 	Enabled = 1;
@@ -39,7 +36,8 @@ void Element::Element_STKM2()
 	HeatConduct = 0;
 	Description = "Second stickman. Don't kill him! Control with wasd.";
 
-	Properties = PROP_NOCTYPEDRAW;
+	Properties = TYPE_ENERGY | PROP_NOCTYPEDRAW;
+	CarriesTypeIn = 1U << FIELD_CTYPE;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -48,28 +46,19 @@ void Element::Element_STKM2()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 620.0f;
-	HighTemperatureTransition = PT_FIRE;
+	HighTemperatureTransition = PT_FIRE; //@ STKM2 -> FIRE
 
 	DefaultProperties.life = 100;
 
 	Update = &update;
 	Graphics = &Element_STKM_graphics;
-	Create = &create;
 	CreateAllowed = &createAllowed;
 	ChangeType = &changeType;
 }
 
 static int update(UPDATE_FUNC_ARGS)
 {
-	Element_STKM_run_stickman(&sim->player2, UPDATE_FUNC_SUBCALL_ARGS);
-	return 0;
-}
-
-static void create(ELEMENT_CREATE_FUNC_ARGS)
-{
-	int spawnID = sim->create_part(-3, x, y, PT_SPAWN2);
-	if (spawnID >= 0)
-		sim->player2.spawnID = spawnID;
+	return Element_STKM_run_stickman(&sim->player2, UPDATE_FUNC_SUBCALL_ARGS);
 }
 
 static bool createAllowed(ELEMENT_CREATE_ALLOWED_FUNC_ARGS)

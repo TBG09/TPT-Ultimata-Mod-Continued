@@ -1,25 +1,23 @@
-#ifndef ELIPSEBRUSH_H_
-#define ELIPSEBRUSH_H_
-
-#include <cmath>
+#pragma once
 #include "Brush.h"
+#include <cmath>
 
 class EllipseBrush: public Brush
 {
 	bool perfectCircle;
 
 public:
-	EllipseBrush(ui::Point size, bool perfectCircle = true):
-		Brush(size)
+	EllipseBrush(bool newPerfectCircle) :
+		perfectCircle(newPerfectCircle)
 	{
-		this->perfectCircle = perfectCircle;
-		SetRadius(size);
 	}
+	virtual ~EllipseBrush() override = default;
 
-	void GenerateBitmap() override
+	PlaneAdapter<std::vector<unsigned char>> GenerateBitmap() const override
 	{
-		delete[] bitmap;
-		bitmap = new unsigned char[size.X*size.Y];
+		ui::Point size = radius * 2 + Vec2{ 1, 1 };
+		PlaneAdapter<std::vector<unsigned char>> bitmap(size);
+
 		int rx = radius.X;
 		int ry = radius.Y;
 
@@ -27,7 +25,7 @@ public:
 		{
 			for (int j = 0; j <= 2*ry; j++)
 			{
-				bitmap[j*(size.X)+rx] = 255;
+				bitmap[{ rx, j }] = 255;
 			}
 		}
 		else
@@ -50,93 +48,116 @@ public:
 				{
 					if (j > yBottom && j < yTop)
 					{
-						bitmap[j*(size.X)+i] = 255;
-						bitmap[j*(size.X)+2*rx-i] = 255;
+						bitmap[{ i, j }] = 255;
+						bitmap[{ 2*rx-i, j }] = 255;
 					}
 					else
 					{
-						bitmap[j*(size.X)+i] = 0;
-						bitmap[j*(size.X)+2*rx-i] = 0;
+						bitmap[{ i, j }] = 0;
+						bitmap[{ 2*rx-i, j }] = 0;
 					}
 				}
 			}
-			bitmap[size.X/2] = 255;
-			bitmap[size.X*size.Y-size.X/2-1] = 255;
+			bitmap[{ size.X/2, 0 }] = 255;
+			bitmap[{ size.X/2, size.Y-1 }] = 255;
 		}
+		return bitmap;
+	}
+
+	std::unique_ptr<Brush> Clone() const override
+	{
+		return std::make_unique<EllipseBrush>(*this);
 	}
 };
-
-
-class HollowEllipseBrush: public Brush {
+class HollowEllipseBrush: public Brush
+{
 	bool perfectCircle;
 
 public:
-	HollowEllipseBrush(ui::Point size, bool perfectCircle = true):
-		Brush(size) {
-		this->perfectCircle = perfectCircle;
-		SetRadius(size);
+	HollowEllipseBrush(bool newPerfectCircle = true) :
+		perfectCircle(newPerfectCircle)
+	{
 	}
+	virtual ~HollowEllipseBrush() override = default;
 
-	void GenerateBitmap() override {
-		delete[] bitmap;
-		bitmap = new unsigned char[size.X*size.Y];
+	PlaneAdapter<std::vector<unsigned char>> GenerateBitmap() const override
+	{
+		ui::Point size = radius * 2 + Vec2{ 1, 1 };
+		PlaneAdapter<std::vector<unsigned char>> bitmap(size);
+
 		int rx = radius.X;
 		int ry = radius.Y;
 
-		if (!rx) {
+		if (!rx)
+		{
 			for (int j = 0; j <= 2*ry; j++)
-				bitmap[j*(size.X)+rx] = 255;
+				bitmap[{ rx, j }] = 255;
 		}
-		else {
+		else
+		{
 			// Outer circle
 			int yTop = ry+1, yBottom, i, j;
-			for (i = 0; i <= rx; i++) {
-				if (perfectCircle) {
+			for (i = 0; i <= rx; i++)
+			{
+				if (perfectCircle)
+				{
 					while (pow(i - rx, 2.0) * pow(ry - 0.5, 2.0) + pow(yTop - ry, 2.0) * pow(rx - 0.5, 2.0) <= pow(rx, 2.0) * pow(ry, 2.0))
 						yTop++;
 				}
-				else {
+				else
+				{
 					while (pow(i - rx, 2.0) * pow(ry, 2.0) + pow(yTop - ry, 2.0) * pow(rx, 2.0) <= pow(rx, 2.0) * pow(ry, 2.0))
 						yTop++;
 				}
 				yBottom = 2*ry - yTop;
-				for (j = 0; j <= ry*2; j++) {
-					if (j > yBottom && j < yTop) {
-						bitmap[j*(size.X)+i] = 255;
-						bitmap[j*(size.X)+2*rx-i] = 255;
+				for (j = 0; j <= ry*2; j++)
+				{
+					if (j > yBottom && j < yTop)
+					{
+						bitmap[{ i, j }] = 255;
+						bitmap[{ 2*rx-i, j }] = 255;
 					}
-					else {
-						bitmap[j*(size.X)+i] = 0;
-						bitmap[j*(size.X)+2*rx-i] = 0;
+					else
+					{
+						bitmap[{ i, j }] = 0;
+						bitmap[{ 2*rx-i, j }] = 0;
 					}
 				}
 			}
-			bitmap[size.X/2] = 255;
-			bitmap[size.X*size.Y-size.X/2-1] = 255;
+			bitmap[{ size.X/2, 0 }] = 255;
+			bitmap[{ size.X/2, size.Y-1 }] = 255;
 
 			// Clear inner
 			yTop = ry+1;
 			rx--; ry--;
-			for (i = 0; i <= rx; i++) {
-				if (perfectCircle) {
+			for (i = 0; i <= rx; i++)
+			{
+				if (perfectCircle)
+				{
 					while (pow(i - rx, 2.0) * pow(ry - 0.5, 2.0) + pow(yTop - ry, 2.0) * pow(rx - 0.5, 2.0) <= pow(rx, 2.0) * pow(ry, 2.0))
 						yTop++;
 				}
-				else {
+				else
+				{
 					while (pow(i - rx, 2.0) * pow(ry, 2.0) + pow(yTop - ry, 2.0) * pow(rx, 2.0) <= pow(rx, 2.0) * pow(ry, 2.0))
 						yTop++;
 				}
 				yBottom = 2*ry - yTop;
-				for (j = 0; j <= ry*2; j++) {
-					if (j > yBottom && j < yTop) {
-						bitmap[(j+1)*(size.X)+i+1] = 0;
-						bitmap[(j+1)*(size.X)+2*rx-i+1] = 0;
+				for (j = 0; j <= ry*2; j++)
+				{
+					if (j > yBottom && j < yTop)
+					{
+						bitmap[{ i+1, j+1 }] = 0;
+						bitmap[{ 2*rx-i+1, j+1 }] = 0;
 					}
 				}
 			}
 		}
+		return bitmap;
+	}
+
+	std::unique_ptr<Brush> Clone() const override
+	{
+		return std::make_unique<HollowEllipseBrush>(*this);
 	}
 };
-
-
-#endif /* ELIPSEBRUSH_H_ */

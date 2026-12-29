@@ -1,13 +1,11 @@
 #include "simulation/ElementCommon.h"
-
-int Element_BIZR_update(UPDATE_FUNC_ARGS);
-int Element_BIZR_graphics(GRAPHICS_FUNC_ARGS);
+#include "BIZR.h"
 
 void Element::Element_BIZR()
 {
 	Identifier = "DEFAULT_PT_BIZR";
 	Name = "BIZR";
-	Colour = PIXPACK(0x00FF77);
+	Colour = 0x00FF77_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_LIQUID;
 	Enabled = 1;
@@ -39,9 +37,9 @@ void Element::Element_BIZR()
 	HighPressure = IPH;
 	HighPressureTransition = NT;
 	LowTemperature = 100.0f;
-	LowTemperatureTransition = PT_BIZRG;
+	LowTemperatureTransition = PT_BIZRG; //@ BIZR -> BIZRG
 	HighTemperature = 400.0f;
-	HighTemperatureTransition = PT_BIZRS;
+	HighTemperatureTransition = PT_BIZRS; //@ BIZR -> BIZRS
 
 	DefaultProperties.ctype = 0x47FFFF;
 
@@ -49,40 +47,43 @@ void Element::Element_BIZR()
 	Graphics = &Element_BIZR_graphics;
 }
 
-constexpr float BLEND = 0.95f;
+constexpr float BLEND = 21.0f;
 
 int Element_BIZR_update(UPDATE_FUNC_ARGS)
 {
-	int r, rx, ry, nr, ng, nb, na;
-	float tr, tg, tb, ta, mr, mg, mb, ma;
-	if(parts[i].dcolour){
-		for (rx=-2; rx<3; rx++)
-			for (ry=-2; ry<3; ry++)
-				if (BOUNDS_CHECK && (rx || ry))
+	if(parts[i].dcolour)
+	{
+		for (auto rx = -2; rx <= 2; rx++)
+		{
+			for (auto ry = -2; ry <= 2; ry++)
+			{
+				if (rx || ry)
 				{
-					r = pmap[y+ry][x+rx];
+					auto r = pmap[y+ry][x+rx];
 					if (!r)
 						continue;
 					if (TYP(r)!=PT_BIZR && TYP(r)!=PT_BIZRG  && TYP(r)!=PT_BIZRS)
 					{
-						tr = float((parts[ID(r)].dcolour>>16)&0xFF);
-						tg = float((parts[ID(r)].dcolour>>8)&0xFF);
-						tb = float((parts[ID(r)].dcolour)&0xFF);
-						ta = float((parts[ID(r)].dcolour>>24)&0xFF);
+						int tr = (parts[ID(r)].dcolour>>16)&0xFF;
+						int tg = (parts[ID(r)].dcolour>>8)&0xFF;
+						int tb = (parts[ID(r)].dcolour)&0xFF;
+						int ta = (parts[ID(r)].dcolour>>24)&0xFF;
 
-						mr = float((parts[i].dcolour>>16)&0xFF);
-						mg = float((parts[i].dcolour>>8)&0xFF);
-						mb = float((parts[i].dcolour)&0xFF);
-						ma = float((parts[i].dcolour>>24)&0xFF);
+						int mr = (parts[i].dcolour>>16)&0xFF;
+						int mg = (parts[i].dcolour>>8)&0xFF;
+						int mb = (parts[i].dcolour)&0xFF;
+						int ma = (parts[i].dcolour>>24)&0xFF;
 
-						nr = int((tr*BLEND) + (mr*(1 - BLEND)));
-						ng = int((tg*BLEND) + (mg*(1 - BLEND)));
-						nb = int((tb*BLEND) + (mb*(1 - BLEND)));
-						na = int((ta*BLEND) + (ma*(1 - BLEND)));
+						int nr = tr + ((mr > tr) - (mr < tr)) + int(std::round((mr - tr) / BLEND));
+						int ng = tg + ((mg > tg) - (mg < tg)) + int(std::round((mg - tg) / BLEND));
+						int nb = tb + ((mb > tb) - (mb < tb)) + int(std::round((mb - tb) / BLEND));
+						int na = ta + ((ma > ta) - (ma < ta)) + int(std::round((ma - ta) / BLEND));
 
 						parts[ID(r)].dcolour = nr<<16 | ng<<8 | nb | na<<24;
 					}
 				}
+			}
+		}
 	}
 	return 0;
 }

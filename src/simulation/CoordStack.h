@@ -13,10 +13,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef Simulation_CoordStack_h
-#define Simulation_CoordStack_h
-
-#include "Config.h" // for XRES and YRES
+#pragma once
 #include <cstdlib>
 #include <exception>
 
@@ -39,7 +36,7 @@ private:
 	const static int stack_limit = XRES*YRES;
 public:
 	CoordStack() :
-		stack(NULL),
+		stack(nullptr),
 		stack_size(0)
 	{
 		stack = new unsigned short[stack_limit][2];
@@ -71,5 +68,3 @@ public:
 		stack_size = 0;
 	}
 };
-
-#endif

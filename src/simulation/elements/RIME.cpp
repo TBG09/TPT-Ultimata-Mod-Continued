@@ -6,7 +6,7 @@ void Element::Element_RIME()
 {
 	Identifier = "DEFAULT_PT_RIME";
 	Name = "RIME";
-	Colour = PIXPACK(0xCCCCCC);
+	Colour = 0xCCCCCC_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -24,15 +24,16 @@ void Element::Element_RIME()
 	Flammable = 0;
 	Explosive = 0;
 	Meltable = 0;
-	Hardness = 30;
+	Hardness = 32;
 
 	Weight = 100;
 
 	DefaultProperties.temp = -30.0f + 273.15f;
 	HeatConduct = 100;
-	Description = "Solid, created when steam cools rapidly and goes through sublimation.";
+	Description = "Solid, created when steam cools rapidly and goes through deposition, skipping the liquid phase.";
 
 	Properties = TYPE_SOLID;
+	CarriesTypeIn = 1U << FIELD_CTYPE;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -41,31 +42,45 @@ void Element::Element_RIME()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 273.15f;
-	HighTemperatureTransition = PT_WATR;
+	HighTemperatureTransition = ST;
 
 	Update = &update;
 }
 
 static int update(UPDATE_FUNC_ARGS)
 {
-	int r, rx, ry;
-	for (rx=-1; rx<2; rx++)
-		for (ry=-1; ry<2; ry++)
-			if (BOUNDS_CHECK && (rx || ry))
+	for (auto rx = -1; rx <= 1; rx++)
+	{
+		for (auto ry = -1; ry <= 1; ry++)
+		{
+			if (rx || ry)
 			{
-				r = pmap[y+ry][x+rx];
+				auto r = pmap[y+ry][x+rx];
 				if (!r)
 					continue;
 				if (TYP(r)==PT_SPRK)
 				{
+					//@ RIME -> FOG
 					sim->part_change_type(i,x,y,PT_FOG);
-					parts[i].life = RNG::Ref().between(60, 119);
+					parts[i].life = sim->rng.between(60, 119);
+				}
+				// GAS increases acidity
+				else if (TYP(r) == PT_GAS && parts[i].tmp < 10)
+				{
+					sim->kill_part(ID(r));
+					if (parts[i].ctype == PT_DSTW)
+						parts[i].ctype = 0;
+					else
+						parts[i].tmp++;
 				}
 				else if (TYP(r)==PT_FOG&&parts[ID(r)].life>0)
 				{
+					//@ RIME + FOG -> 2xFOG
 					sim->part_change_type(i,x,y,PT_FOG);
 					parts[i].life = parts[ID(r)].life;
 				}
 			}
+		}
+	}
 	return 0;
 }

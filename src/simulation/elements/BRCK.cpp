@@ -6,7 +6,7 @@ void Element::Element_BRCK()
 {
 	Identifier = "DEFAULT_PT_BRCK";
 	Name = "BRCK";
-	Colour = PIXPACK(0x808080);
+	Colour = 0x808080_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -36,11 +36,11 @@ void Element::Element_BRCK()
 	LowPressure = IPL;
 	LowPressureTransition = NT;
 	HighPressure = 8.8f;
-	HighPressureTransition = PT_STNE;
+	HighPressureTransition = PT_STNE; //@ BRCK -> STNE
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 1223.0f;
-	HighTemperatureTransition = PT_LAVA;
+	HighTemperatureTransition = PT_LAVA; //@ BRCK -> LAVA(BRCK)
 
 	Graphics = &graphics;
 }

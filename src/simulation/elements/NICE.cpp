@@ -4,7 +4,7 @@ void Element::Element_NICE()
 {
 	Identifier = "DEFAULT_PT_NICE";
 	Name = "NICE";
-	Colour = PIXPACK(0xC0E0FF);
+	Colour = 0xC0E0FF_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_SOLIDS;
 	Enabled = 1;
@@ -39,5 +39,5 @@ void Element::Element_NICE()
 	LowTemperature = ITL;
 	LowTemperatureTransition = NT;
 	HighTemperature = 63.1f;
-	HighTemperatureTransition = PT_LNTG;
+	HighTemperatureTransition = PT_LNTG; //@ NICE -> LNTG
 }

@@ -1,13 +1,5 @@
-#ifndef SIMULATION_H
-#define SIMULATION_H
-#include "Config.h"
-
-#include <cstring>
-#include <cstddef>
-#include <vector>
+#pragma once
 #include <set>
-#include <array>
-
 #include "Particle.h"
 #include "Stickman.h"
 #include "WallType.h"
@@ -16,170 +8,231 @@
 #include "BuiltinGOL.h"
 #include "MenuSection.h"
 #include "Stasis.h"
-
+#include "AccessProperty.h"
 #include "CoordStack.h"
-
+#include "common/tpt-rand.h"
+#include "gravity/Gravity.h"
+#include "graphics/RendererFrame.h"
 #include "Element.h"
+#include "SimulationConfig.h"
+#include "SimulationSettings.h"
+#include <cstring>
+#include <cstddef>
+#include <vector>
+#include <array>
+#include <memory>
+#include <optional>
 
-#define CHANNELS ((int)(MAX_TEMP-73)/100+2)
-#define MAX_FARADAY_DIVISIONS 100
-#define MAX_TMP2_CHANNELS 100
-#define FARADAY_CHANNELS MAX_FARADAY_DIVISIONS + MAX_TMP2_CHANNELS
-#define DENSITY_CELL 4
+constexpr int CHANNELS = int(MAX_TEMP - 73) / 100 + 2;
+constexpr int MAX_FARADAY_DIVISIONS = 100;
+constexpr int MAX_TMP2_CHANNELS = 100;
+constexpr int FARADAY_CHANNELS = MAX_FARADAY_DIVISIONS + MAX_TMP2_CHANNELS;
+constexpr int DENSITY_CELL = 4;
 
+class FrameTime;
 class Snapshot;
-class SimTool;
 class Brush;
-class SimulationSample;
+struct SimulationSample;
 struct matrix2d;
 struct vector2d;
 
 class GameModel;
 class Simulation;
 class Renderer;
-class Gravity;
 class Air;
 // Class Stasis defined in Stasis.h
 class EMField;
 class GameSave;
 class StressField;
 
-class Simulation
+class Parts
 {
-public:
-
-	Gravity * grav;
-	Air * air;
-	EMField * emfield;
-	Stasis * stasis;
-
-	std::vector<sign> signs;
-	std::array<Element, PT_NUM> elements;
-	//Element * elements;
-	std::vector<SimTool> tools;
-	std::vector<unsigned int> platent;
-	std::vector<wall_type> wtypes;
-	std::vector<menu_section> msections;
-
-	int currentTick;
-	int replaceModeSelected;
-	int replaceModeFlags;
-
-	char can_move[PT_NUM][PT_NUM];
-	int debug_currentParticle;
-	int debug_mostRecentlyUpdated = -1; // -1 when between full update loops
-	int parts_lastActiveIndex;
 	int pfree;
-	int NUM_PARTS;
-	bool elementRecount;
-	int elementCount[PT_NUM];
-	int ISWIRE;
-	bool force_stacking_check;
-	int emp_decor;
-	int emp_trigger_count;
+
+public:
+	std::array<Particle, NPART> data;
+	// initialized in clear_sim
+	int active;
+
+	operator const Particle *() const
+	{
+		return data.data();
+	}
+
+	operator Particle *()
+	{
+		return data.data();
+	}
+
+	Parts()
+	{
+		Reset();
+	}
+
+	Parts(const Parts &other) = default;
+
+	Parts &operator =(const Parts &other)
+	{
+		std::copy(other.data.begin(), other.data.begin() + other.active, data.begin());
+		active = other.active;
+		pfree = other.pfree;
+		return *this;
+	}
+
+	Parts(const Parts &&other) = delete;
+	Parts &operator =(const Parts &&other) = delete;
+
+	void Reset();
+	void Free(int i);
+	int Alloc();
+	void Flatten();
+
+	bool MaxPartsReached() const
+	{
+		return pfree == -1 && active >= NPART;
+	}
+};
+
+struct RenderableSimulation
+{
+	GravityInput gravIn;
+	GravityOutput gravOut; // invariant: when grav is empty, this is in its default-constructed state
+	bool gravForceRecalc = true;
+	EMField *emfield = nullptr;
+	Stasis *stasis = nullptr;
+	StressField *stressField = nullptr;
+	std::vector<sign> signs;
+
+	int currentTick = 0;
+	int emp_decor = 0;
 	std::set<int> emp_faraday_channels;
-	bool etrd_count_valid;
-	int etrd_life0_count;
-	int lightningRecreate;
-	//Stickman
+
 	playerst player;
 	playerst player2;
-	playerst fighters[MAX_FIGHTERS]; //Defined in Stickman.h
-	unsigned char fighcount; //Contains the number of fighters
-	bool gravWallChanged;
+	fighterst fighters[MAX_FIGHTERS]; //Defined in Stickman.h
+
 	//Vehicles (cybertruck)
 	int vehicle_p1 = -1, vehicle_p2 = -1;
 	std::vector<int> vehicles;
-	const unsigned char MAX_VEHICLES = 100;
-	//Portals and Wifi
-	Particle portalp[FARADAY_CHANNELS * CHANNELS][8][80];
-	int portal_rx[8];
-	int portal_ry[8];
-	unsigned char wireless[FARADAY_CHANNELS][CHANNELS];
-	unsigned short faraday_map[YRES / CELL][XRES / CELL];
+	static constexpr unsigned char MAX_VEHICLES = 100;
+
+	float vx[YCELLS][XCELLS];
+	float vy[YCELLS][XCELLS];
+	float pv[YCELLS][XCELLS];
+	float hv[YCELLS][XCELLS];
+
+	// Time dilation, smaller = more updates
+	char time_dilation[YCELLS][XCELLS];
+	static constexpr char MAX_TIME_DILATION = 8;
+	static constexpr char MIN_TIME_DILATION = -16;
+
+	unsigned char bmap[YCELLS][XCELLS];
+	unsigned char emap[YCELLS][XCELLS];
+	short oneWayDir[YCELLS][XCELLS]; // 0 = nothing, 1 = up, 2 = left, 3 = down, 4 = right
+	unsigned short faraday_map[YCELLS][XCELLS];
 	bool faraday_updated = false;
 
-	//Stress sim
-	StressField * stressField;
-	//Gol sim
-	int CGOL;
-	int GSPEED;
-	unsigned int gol[YRES][XRES][5];
-	//Air sim
-	float (*vx)[XRES/CELL];
-	float (*vy)[XRES/CELL];
-	float (*pv)[XRES/CELL];
-	float (*hv)[XRES/CELL];
-	//Gravity sim
-	float *gravx;//gravx[(YRES/CELL) * (XRES/CELL)];
-	float *gravy;//gravy[(YRES/CELL) * (XRES/CELL)];
-	float *gravp;//gravp[(YRES/CELL) * (XRES/CELL)];
-	float *gravmap;//gravmap[(YRES/CELL) * (XRES/CELL)];
-	// Time dilation, smaller = more updates
-	char time_dilation[YRES / CELL][XRES / CELL];
-	const char MAX_TIME_DILATION = 8;
-	const char MIN_TIME_DILATION = -16;
-	//Walls
-	unsigned char bmap[YRES/CELL][XRES/CELL];
-	unsigned char emap[YRES/CELL][XRES/CELL];
-	float fvx[YRES/CELL][XRES/CELL];
-	float fvy[YRES/CELL][XRES/CELL];
-	short oneWayDir[YRES/CELL][XRES/CELL]; // 0 = nothing, 1 = up, 2 = left, 3 = down, 4 = right
-	//Particles
-	Particle parts[NPART];
+	Parts parts;
 	int pmap[YRES][XRES];
 	int photons[YRES][XRES];
-	unsigned int pmap_count[YRES][XRES];
 	short density_map[YRES / DENSITY_CELL][XRES / DENSITY_CELL];
-	//Simulation Settings
-	int edgeMode;
-	int gravityMode;
-	float customGravityX;
-	float customGravityY;
-	int legacy_enable;
-	int aheat_enable;
-	int water_equal_test;
-	int sys_pause;
-	int framerender;
-	int pretty_powder;
-	int sandcolour;
-	int sandcolour_frame;
-	int deco_space;
-	// Timer
 	unsigned int timer = 0;
 
-	int Load(const GameSave * save, bool includePressure);
-	int Load(const GameSave * save, bool includePressure, int x, int y);
-	GameSave * Save(bool includePressure);
-	GameSave * Save(bool includePressure, int x1, int y1, int x2, int y2);
-	void SaveSimOptions(GameSave * gameSave);
+	int aheat_enable = 0;
+	int edgeMode = EDGE_VOID;
+
+	bool useLuaCallbacks = false;
+};
+
+class Simulation : public RenderableSimulation
+{
+public:
+	GravityPtr grav;
+	std::unique_ptr<Air> air;
+
+	RNG rng;
+
+	int replaceModeSelected = 0;
+	int replaceModeFlags = 0;
+	int debug_nextToUpdate = 0;
+	int debug_mostRecentlyUpdated = -1; // -1 when between full update loops
+	int elementCount[PT_NUM];
+	int ISWIRE = 0;
+	bool force_stacking_check = false;
+	int emp_trigger_count = 0;
+	bool etrd_count_valid = false;
+	int etrd_life0_count = 0;
+	int lightningRecreate = 0;
+	bool gravWallChanged = false;
+
+	Particle portalp[CHANNELS][8][80];
+	int wireless[CHANNELS][2];
+
+	int CGOL = 0;
+	int GSPEED = 1;
+	unsigned int gol[YRES][XRES][5];
+
+	float fvx[YCELLS][XCELLS];
+	float fvy[YCELLS][XCELLS];
+	int Element_LOLZ_lolz[XRES/9][YRES/9];
+	int Element_LOVE_love[XRES/9][YRES/9];
+	int Element_PSTN_tempParts[std::max(XRES, YRES)];
+	int Element_PPIP_ppip_changed;
+
+	unsigned int pmap_count[YRES][XRES];
+
+	int gravityMode = GRAV_VERTICAL;
+	float customGravityX = 0;
+	float customGravityY = 0;
+	int legacy_enable = 0;
+	int water_equal_test = 0;
+	int pretty_powder = 0;
+	int sandcolour_frame = 0;
+	int deco_space = DECOSPACE_SRGB;
+
+	// initialized in clear_sim
+	bool elementRecount;
+	unsigned char fighcount; //Contains the number of fighters
+	uint64_t frameCount;
+	bool ensureDeterminism;
+
+	// initialized very late >_>
+	int NUM_PARTS;
+	int sandcolour;
+	int sandcolour_interface;
+
+	void Load(const GameSave *save, bool includePressure, Vec2<int> blockP); // block coordinates
+	std::unique_ptr<GameSave> Save(bool includePressure, Rect<int> partR); // particle coordinates
+	void SaveSimOptions(GameSave &gameSave);
 	SimulationSample GetSample(int x, int y);
 
-	Snapshot * CreateSnapshot();
-	void Restore(const Snapshot & snap);
+	std::unique_ptr<Snapshot> CreateSnapshot() const;
+	void Restore(const Snapshot &snap);
 
-	int is_blocking(int t, int x, int y);
-	int is_boundary(int pt, int x, int y);
-	int find_next_boundary(int pt, int *x, int *y, int dm, int *em, bool reverse);
+	int is_blocking(int t, int x, int y) const;
+	int is_boundary(int pt, int x, int y) const;
+	int find_next_boundary(int pt, int *x, int *y, int dm, int *em, bool reverse) const;
 	void photoelectric_effect(int nx, int ny);
-	unsigned direction_to_map(float dx, float dy, int t);
 	int do_move(int i, int x, int y, float nxf, float nyf);
 	bool move(int i, int x, int y, float nxf, float nyf);
 	int try_move(int i, int x, int y, int nx, int ny);
-	int eval_move(int pt, int nx, int ny, unsigned *rr);
-	void init_can_move();
-	bool IsWallBlocking(int x, int y, int type);
-	bool IsElement(int type) const {
-		return (type > 0 && type < PT_NUM && elements[type].Enabled);
-	}
-	bool IsElementOrNone(int type) const {
-		return (type >= 0 && type < PT_NUM && elements[type].Enabled);
-	}
+	int eval_move(int pt, int nx, int ny, unsigned *rr) const;
+
+	struct PlanMoveResult
+	{
+		int fin_x, fin_y, clear_x, clear_y;
+		float fin_xf, fin_yf, clear_xf, clear_yf;
+		float vx, vy;
+	};
+	template<bool UpdateEmap, class Sim>
+	static PlanMoveResult PlanMove(Sim &sim, int i, int x, int y);
+
+	bool IsWallBlocking(int x, int y, int type) const;
 	void create_cherenkov_photon(int pp);
 	void create_gain_photon(int pp);
-	void kill_part(int i, bool ignore_iwall=false);
-	bool FloodFillPmapCheck(int x, int y, int type);
-	int flood_prop(int x, int y, size_t propoffset, PropertyValue propvalue, StructProperty::PropertyType proptype);
+	void kill_part(int i, bool ignore_iwall = false);
+	bool FloodFillPmapCheck(int x, int y, int type) const;
+	int flood_prop(int x, int y, const AccessProperty &changeProperty);
 	bool flood_water(int x, int y, int i);
 	int FloodINST(int x, int y, int INSTType=-1);
 	void RecalculateFaraday();
@@ -188,20 +241,19 @@ public:
 	//int InCurrentBrush(int i, int j, int rx, int ry);
 	//int get_brush_flags();
 	int create_part(int p, int x, int y, int t, int v = -1);
+	int createPartTempVel(int i, int x, int y, int t);
 	void delete_part(int x, int y);
 	void get_sign_pos(int i, int *x0, int *y0, int *w, int *h);
 	int is_wire(int x, int y);
 	int is_wire_off(int x, int y);
 	void set_emap(int x, int y);
 	int parts_avg(int ci, int ni, int t);
-	void create_arc(int sx, int sy, int dx, int dy, int midpoints, int variance, int type, int flags);
-	void UpdateParticles(int start, int end); // range inclusive on both ends
+	virtual void UpdateParticles(int start, int end) = 0; // Dispatches an update to the range [start, end).
 	void SimulateGoL();
 	void RecalcFreeParticles(bool do_life_dec);
 	void CheckStacking();
-	void BeforeSim();
+	void BeforeSim(bool willUpdate);
 	void AfterSim();
-	void rotate_area(int area_x, int area_y, int area_w, int area_h, int invert);
 	void clear_area(int area_x, int area_y, int area_w, int area_h);
 
 	void SetEdgeMode(int newEdgeMode);
@@ -209,82 +261,57 @@ public:
 
 	//Drawing Deco
 	void ApplyDecoration(int x, int y, int colR, int colG, int colB, int colA, int mode);
-	void ApplyDecorationPoint(int x, int y, int colR, int colG, int colB, int colA, int mode, Brush * cBrush = NULL);
-	void ApplyDecorationLine(int x1, int y1, int x2, int y2, int colR, int colG, int colB, int colA, int mode, Brush * cBrush = NULL);
+	void ApplyDecorationPoint(int x, int y, int colR, int colG, int colB, int colA, int mode, Brush const &cBrush);
+	void ApplyDecorationLine(int x1, int y1, int x2, int y2, int colR, int colG, int colB, int colA, int mode, Brush const &cBrush);
 	void ApplyDecorationBox(int x1, int y1, int x2, int y2, int colR, int colG, int colB, int colA, int mode);
-	bool ColorCompare(Renderer *ren, int x, int y, int replaceR, int replaceG, int replaceB);
-	void ApplyDecorationFill(Renderer *ren, int x, int y, int colR, int colG, int colB, int colA, int replaceR, int replaceG, int replaceB);
-
-	//Drawing Tools like HEAT, AIR, and GRAV
-	int Tool(int x, int y, int tool, int brushX, int brushY, float strength = 1.0f);
-	int ToolBrush(int x, int y, int tool, Brush * cBrush, float strength = 1.0f);
-	void ToolLine(int x1, int y1, int x2, int y2, int tool, Brush * cBrush, float strength = 1.0f);
-	void ToolBox(int x1, int y1, int x2, int y2, int tool, float strength = 1.0f);
+	bool ColorCompare(const RendererFrame &frame, int x, int y, int replaceR, int replaceG, int replaceB);
+	void ApplyDecorationFill(const RendererFrame &frame, int x, int y, int colR, int colG, int colB, int colA, int replaceR, int replaceG, int replaceB);
 
 	//Drawing Walls
-	int CreateWalls(int x, int y, int rx, int ry, int wall, Brush * cBrush = NULL);
-	void CreateWallLine(int x1, int y1, int x2, int y2, int rx, int ry, int wall, Brush * cBrush = NULL);
+	int CreateWalls(int x, int y, int rx, int ry, int wall, Brush const *cBrush);
+	void CreateWallLine(int x1, int y1, int x2, int y2, int rx, int ry, int wall, Brush const *cBrush);
 	void CreateWallBox(int x1, int y1, int x2, int y2, int wall);
 	int FloodWalls(int x, int y, int wall, int bm);
 
 	//Drawing Particles
-	int CreateParts(int positionX, int positionY, int c, Brush * cBrush, int flags = -1);
-	int CreateParts(int x, int y, int rx, int ry, int c, int flags = -1);
-	int CreatePartFlags(int x, int y, int c, int flags);
-	void CreateLine(int x1, int y1, int x2, int y2, int c, Brush * cBrush, int flags = -1);
+	int CreateParts(int p, int positionX, int positionY, int c, Brush const &cBrush, int flags);
+	int CreateParts(int p, int x, int y, int rx, int ry, int c, int flags);
+	int CreatePartFlags(int p, int x, int y, int c, int flags);
+	void CreateLine(int x1, int y1, int x2, int y2, int c, Brush const &cBrush, int flags);
 	void CreateLine(int x1, int y1, int x2, int y2, int c);
-	void CreateBox(int x1, int y1, int x2, int y2, int c, int flags = -1);
-	int FloodParts(int x, int y, int c, int cm, int flags = -1);
+	void CreateBox(int p, int x1, int y1, int x2, int y2, int c, int flags);
+	int FloodParts(int x, int y, int c, int cm, int flags);
 
+	void GetGravityField(int x, int y, float particleGrav, float newtonGrav, float & pGravX, float & pGravY) const;
 
-	void GetGravityField(int x, int y, float particleGrav, float newtonGrav, float & pGravX, float & pGravY);
-
-	int GetParticleType(ByteString type);
-
-	void orbitalparts_get(int block1, int block2, int resblock1[], int resblock2[]);
-	void orbitalparts_set(int *block1, int *block2, int resblock1[], int resblock2[]);
 	int get_wavelength_bin(int *wm);
-	int get_normal(int pt, int x, int y, float dx, float dy, float *nx, float *ny);
-	int get_normal_interp(int pt, float x0, float y0, float dx, float dy, float *nx, float *ny);
+	struct GetNormalResult
+	{
+		bool success;
+		float nx, ny;
+		int lx, ly, rx, ry;
+	};
+	GetNormalResult get_normal(int pt, int x, int y, float dx, float dy) const;
+	template<bool PhotoelectricEffect, class Sim>
+	static GetNormalResult get_normal_interp(Sim &sim, int pt, float x0, float y0, float dx, float dy);
 	void clear_sim();
 	Simulation();
-	~Simulation();
+	virtual ~Simulation();
 
-	bool InBounds(int x, int y);
+	void EnableNewtonianGravity(bool enable);
 
-	// These don't really belong anywhere at the moment, so go here for loop edge mode
-	static int remainder_p(int x, int y);
-	static float remainder_p(float x, float y);
+	FrameTime *frameTime = nullptr;
 
 	GameModel *model = nullptr;
 	Renderer *ren = nullptr;
 	GameModel *getModel();
 
-	String ElementResolve(int type, int ctype) const;
-	String BasicParticleInfo(Particle const &sample_part) const;
-
-
-	struct CustomGOLData
-	{
-		int rule, colour1, colour2;
-		String nameString, ruleString;
-
-		inline bool operator <(const CustomGOLData &other) const
-		{
-			return rule < other.rule;
-		}
-	};
-
-private:
-	std::vector<CustomGOLData> customGol;
-
-public:
-	const CustomGOLData *GetCustomGOLByRule(int rule) const;
-	const std::vector<CustomGOLData> GetCustomGol() { return customGol; }
-	void SetCustomGOL(std::vector<CustomGOLData> newCustomGol);
+	static std::unique_ptr<Simulation> Factory();
 
 private:
 	CoordStack& getCoordStackSingleton();
-};
 
-#endif /* SIMULATION_H */
+	void ResetNewtonianGravity(GravityInput newGravIn, GravityOutput newGravOut);
+	void DispatchNewtonianGravity();
+	void UpdateGravityMask();
+};

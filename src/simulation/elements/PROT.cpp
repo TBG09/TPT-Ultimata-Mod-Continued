@@ -9,7 +9,7 @@ void Element::Element_PROT()
 {
 	Identifier = "DEFAULT_PT_PROT";
 	Name = "PROT";
-	Colour = PIXPACK(0x990000);
+	Colour = 0x990000_rgb;
 	MenuVisible = 1;
 	MenuSection = SC_NUCLEAR;
 	Enabled = 1;
@@ -32,9 +32,9 @@ void Element::Element_PROT()
 	Weight = -1;
 
 	HeatConduct = 61;
-	Description = "Protons. Transfer heat to materials, and removes sparks.";
+	Description = "Protons. Transfer heat to materials, and remove sparks.";
 
-	Properties = TYPE_ENERGY;
+	Properties = TYPE_ENERGY | PROP_DEADLY;
 
 	LowPressure = IPL;
 	LowPressureTransition = NT;
@@ -54,6 +54,8 @@ void Element::Element_PROT()
 
 static int update(UPDATE_FUNC_ARGS)
 {
+	auto &sd = SimulationData::CRef();
+	auto &elements = sd.elements;
 	sim->pv[y/CELL][x/CELL] -= .003f;
 	int under = pmap[y][x];
 	int utype = TYP(under);
@@ -74,7 +76,7 @@ static int update(UPDATE_FUNC_ARGS)
 		break;
 	}
 	case PT_DEUT:
-		if (RNG::Ref().chance(-((int)sim->pv[y / CELL][x / CELL] - 4) + (parts[uID].life / 100), 200))
+		if (sim->rng.chance(-((int)sim->pv[y / CELL][x / CELL] - 4) + (parts[uID].life / 100), 200))
 		{
 			DeutImplosion(sim, parts[uID].life, x, y, restrict_flt(parts[uID].temp + parts[uID].life * 500, MIN_TEMP, MAX_TEMP), PT_PROT);
 			sim->kill_part(uID);
@@ -82,8 +84,9 @@ static int update(UPDATE_FUNC_ARGS)
 		break;
 	case PT_LCRY:
 		//Powered LCRY reaction: PROT->PHOT
-		if (parts[uID].life > 5 && RNG::Ref().chance(1, 10))
+		if (parts[uID].life > 5 && sim->rng.chance(1, 10))
 		{
+			//@ PROT + LCRY -> PHOT + LCRY
 			sim->part_change_type(i, x, y, PT_PHOT);
 			parts[i].life *= 2;
 			parts[i].ctype = 0x3FFFFFFF;
@@ -101,24 +104,49 @@ static int update(UPDATE_FUNC_ARGS)
 		else change = 0.0f;
 		parts[uID].temp = restrict_flt(parts[uID].temp + change, MIN_TEMP, MAX_TEMP);
 		break;
+	case PT_RSSS: //Destroy RSSS
+		{
+			sim->kill_part(uID);
+			sim->kill_part(i);
+			return 1;
+		}
+		break;
+	case PT_SEED: // Mutate seeds
+		if (sim->rng.chance(1, 2))
+		{
+			std::array<int*, 4> ptrs_tmp = {{&parts[uID].tmp, &parts[uID].tmp2, &parts[uID].tmp3, &parts[uID].tmp4}};
+
+			auto j = sim->rng.between(0, 3);
+			auto k = sim->rng.between(0, 3);
+			int old_tmpj = *(ptrs_tmp[j]);
+			int old_tmpk = *(ptrs_tmp[k]);
+
+			// Swap genes for j-th and k-th phases
+			*(ptrs_tmp[j]) = old_tmpk;
+			*(ptrs_tmp[k]) = old_tmpj;
+		}
+		break;
 	case PT_NONE:
 		//slowly kill if it's not inside an element
 		if (parts[i].life)
 		{
 			if (!--parts[i].life)
+			{
 				sim->kill_part(i);
+				return 1;
+			}
 		}
 		break;
 	default:
 		//set off explosives (only when hot because it wasn't as fun when it made an entire save explode)
-		if (parts[i].temp > 273.15f + 500.0f && (sim->elements[utype].Flammable || sim->elements[utype].Explosive || utype == PT_BANG))
+		if (parts[i].temp > 273.15f + 500.0f && (elements[utype].Flammable || elements[utype].Explosive || utype == PT_BANG))
 		{
 			sim->create_part(uID, x, y, PT_FIRE);
-			parts[uID].temp += restrict_flt(float(sim->elements[utype].Flammable * 5), MIN_TEMP, MAX_TEMP);
+			parts[uID].temp += restrict_flt(float(elements[utype].Flammable * 5), MIN_TEMP, MAX_TEMP);
 			sim->pv[y / CELL][x / CELL] += 1.00f;
 		}
 		//prevent inactive sparkable elements from being sparked
-		else if ((sim->elements[utype].Properties&PROP_CONDUCTS) && parts[uID].life <= 4)
+		else if ((elements[utype].Properties&PROP_CONDUCTS) && parts[uID].life <= 4)
 		{
 			parts[uID].life = 40 + parts[uID].life;
 		}
@@ -134,22 +162,27 @@ static int update(UPDATE_FUNC_ARGS)
 	{
 		int newID, element;
 		if (parts[i].tmp > 500000)
-			element = PT_SING; //particle accelerators are known to create earth-destroying black holes
+		{
+			if (utype == PT_TUNG)
+				element = PT_AMTR; //@ PROT + TUNG -> AMTR
+			else //@ PROT -> SING
+				element = PT_SING; //particle accelerators are known to create earth-destroying black holes
+		}
 		else if (parts[i].tmp > 700)
-			element = PT_PLUT;
+			element = PT_PLUT; //@ PROT -> PLUT
 		else if (parts[i].tmp > 420)
-			element = PT_URAN;
+			element = PT_URAN; //@ PROT -> URAN
 		else if (parts[i].tmp > 310)
-			element = PT_POLO;
+			element = PT_POLO; //@ PROT -> POLO
 		else if (parts[i].tmp > 250)
-			element = PT_PLSM;
+			element = PT_PLSM; //@ PROT -> PLSM
 		else if (parts[i].tmp > 100)
-			element = PT_O2;
+			element = PT_O2; //@ PROT -> O2
 		else if (parts[i].tmp > 50)
-			element = PT_CO2;
+			element = PT_CO2; //@ PROT -> CO2
 		else
-			element = PT_NBLE;
-		newID = sim->create_part(-1, x + RNG::Ref().between(-1, 1), y + RNG::Ref().between(-1, 1), element);
+			element = PT_NBLE; //@ PROT -> NBLE
+		newID = sim->create_part(-1, x + sim->rng.between(-1, 1), y + sim->rng.between(-1, 1), element);
 		if (newID >= 0)
 			parts[newID].temp = restrict_flt(100.0f*parts[i].tmp, MIN_TEMP, MAX_TEMP);
 		sim->kill_part(i);
@@ -189,7 +222,7 @@ static int DeutImplosion(Simulation * sim, int n, int x, int y, float temp, int 
 		i = sim->create_part(-3, x, y, t);
 		if (i >= 0)
 			sim->parts[i].temp = temp;
-		else if (sim->pfree < 0)
+		else if (sim->parts.MaxPartsReached())
 			break;
 	}
 	sim->pv[y/CELL][x/CELL] -= (6.0f * CFDS)*n;
@@ -209,7 +242,7 @@ static int graphics(GRAPHICS_FUNC_ARGS)
 
 void Element_PROT_create(ELEMENT_CREATE_FUNC_ARGS)
 {
-	float a = RNG::Ref().between(0, 35) * 0.17453f;
+	float a = sim->rng.between(0, 35) * 0.17453f;
 	sim->parts[i].life = 680;
 	sim->parts[i].vx = 2.0f * cosf(a);
 	sim->parts[i].vy = 2.0f * sinf(a);

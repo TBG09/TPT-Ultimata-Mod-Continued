@@ -1,16 +1,15 @@
 #include "OptionsModel.h"
-
 #include "OptionsView.h"
-
 #include "simulation/Simulation.h"
 #include "simulation/Air.h"
-#include "simulation/Gravity.h"
-
-#include "client/Client.h"
-
+#include "simulation/gravity/Gravity.h"
+#include "prefs/GlobalPrefs.h"
+#include "common/clipboard/Clipboard.h"
 #include "gui/interface/Engine.h"
 #include "gui/game/GameModel.h"
 #include <algorithm>
+#include "gui/game/GameView.h"
+#include "client/Client.h"
 
 OptionsModel::OptionsModel(GameModel * gModel_) {
 	gModel = gModel_;
@@ -47,15 +46,12 @@ void OptionsModel::SetAmbientHeatSimulation(bool state)
 
 bool OptionsModel::GetNewtonianGravity()
 {
-	return sim->grav->IsEnabled();
+	return bool(sim->grav);
 }
 
 void OptionsModel::SetNewtonianGravity(bool state)
 {
-	if(state)
-		sim->grav->start_grav_async();
-	else
-		sim->grav->stop_grav_async();
+	sim->EnableNewtonianGravity(state);
 	notifySettingsChanged();
 }
 
@@ -86,19 +82,31 @@ int OptionsModel::GetEdgeMode()
 }
 void OptionsModel::SetEdgeMode(int edgeMode)
 {
-	Client::Ref().SetPref("Simulation.EdgeMode", edgeMode);
+	GlobalPrefs::Ref().Set("Simulation.EdgeMode", edgeMode);
 	gModel->SetEdgeMode(edgeMode);
 	notifySettingsChanged();
 }
 
-int OptionsModel::GetTemperatureScale()
+TempScale OptionsModel::GetTemperatureScale()
 {
 	return gModel->GetTemperatureScale();
 }
-void OptionsModel::SetTemperatureScale(int temperatureScale)
+void OptionsModel::SetTemperatureScale(TempScale temperatureScale)
 {
-	Client::Ref().SetPref("Renderer.TemperatureScale", temperatureScale);
+	GlobalPrefs::Ref().Set("Renderer.TemperatureScale", int(temperatureScale));
 	gModel->SetTemperatureScale(temperatureScale);
+	notifySettingsChanged();
+}
+
+int OptionsModel::GetThreadedRendering()
+{
+	return gModel->GetThreadedRendering();
+}
+
+void OptionsModel::SetThreadedRendering(bool newThreadedRendering)
+{
+	GlobalPrefs::Ref().Set("Renderer.SeparateThread", newThreadedRendering);
+	gModel->SetThreadedRendering(newThreadedRendering);
 	notifySettingsChanged();
 }
 
@@ -108,8 +116,63 @@ float OptionsModel::GetAmbientAirTemperature()
 }
 void OptionsModel::SetAmbientAirTemperature(float ambientAirTemp)
 {
-	Client::Ref().SetPref("Simulation.AmbientAirTemp", ambientAirTemp);
+	GlobalPrefs::Ref().Set("Simulation.AmbientAirTemp", ambientAirTemp);
 	gModel->SetAmbientAirTemperature(ambientAirTemp);
+	notifySettingsChanged();
+}
+
+float OptionsModel::GetEdgePressure()
+{
+	return gModel->GetSimulation()->air->edgePressure;
+}
+void OptionsModel::SetEdgePressure(float edgePressure)
+{
+	GlobalPrefs::Ref().Set("Simulation.EdgePressure", edgePressure);
+	gModel->SetEdgePressure(edgePressure);
+	notifySettingsChanged();
+}
+
+float OptionsModel::GetEdgeVelocityX()
+{
+	return gModel->GetSimulation()->air->edgeVelocityX;
+}
+void OptionsModel::SetEdgeVelocityX(float edgeVelocityX)
+{
+	GlobalPrefs::Ref().Set("Simulation.EdgeVelocityX", edgeVelocityX);
+	gModel->SetEdgeVelocityX(edgeVelocityX);
+	notifySettingsChanged();
+}
+
+float OptionsModel::GetEdgeVelocityY()
+{
+	return gModel->GetSimulation()->air->edgeVelocityY;
+}
+void OptionsModel::SetEdgeVelocityY(float edgeVelocityY)
+{
+	GlobalPrefs::Ref().Set("Simulation.EdgeVelocityY", edgeVelocityY);
+	gModel->SetEdgeVelocityY(edgeVelocityY);
+	notifySettingsChanged();
+}
+
+float OptionsModel::GetVorticityCoeff()
+{
+	return gModel->GetSimulation()->air->vorticityCoeff;
+}
+void OptionsModel::SetVorticityCoeff(float vorticityCoeff)
+{
+	GlobalPrefs::Ref().Set("Simulation.VorticityCoeff", vorticityCoeff);
+	gModel->SetVorticityCoeff(vorticityCoeff);
+	notifySettingsChanged();
+}
+
+int OptionsModel::GetConvectionMode()
+{
+	return gModel->GetSimulation()->air->convectionMode;
+}
+void OptionsModel::SetConvectionMode(int convMode)
+{
+	GlobalPrefs::Ref().Set("Simulation.ConvectionMode", convMode);
+	gModel->SetConvectionMode(convMode);
 	notifySettingsChanged();
 }
 
@@ -153,7 +216,31 @@ int OptionsModel::GetScale()
 void OptionsModel::SetScale(int scale)
 {
 	ui::Engine::Ref().SetScale(scale);
-	Client::Ref().SetPref("Scale", int(scale));
+	GlobalPrefs::Ref().Set("Scale", int(scale));
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetGraveExitsConsole()
+{
+	return ui::Engine::Ref().GraveExitsConsole;
+}
+
+void OptionsModel::SetGraveExitsConsole(bool graveExitsConsole)
+{
+	ui::Engine::Ref().GraveExitsConsole = graveExitsConsole;
+	GlobalPrefs::Ref().Set("GraveExitsConsole", graveExitsConsole);
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetNativeClipoard()
+{
+	return Clipboard::GetEnabled();
+}
+
+void OptionsModel::SetNativeClipoard(bool nativeClipoard)
+{
+	Clipboard::SetEnabled(nativeClipoard);
+	GlobalPrefs::Ref().Set("NativeClipboard.Enabled", nativeClipoard);
 	notifySettingsChanged();
 }
 
@@ -165,7 +252,7 @@ bool OptionsModel::GetResizable()
 void OptionsModel::SetResizable(bool resizable)
 {
 	ui::Engine::Ref().SetResizable(resizable);
-	Client::Ref().SetPref("Resizable", resizable);
+	GlobalPrefs::Ref().Set("Resizable", resizable);
 	notifySettingsChanged();
 }
 
@@ -176,19 +263,19 @@ bool OptionsModel::GetFullscreen()
 void OptionsModel::SetFullscreen(bool fullscreen)
 {
 	ui::Engine::Ref().SetFullscreen(fullscreen);
-	Client::Ref().SetPref("Fullscreen", fullscreen);
+	GlobalPrefs::Ref().Set("Fullscreen", fullscreen);
 	notifySettingsChanged();
 }
 
-bool OptionsModel::GetAltFullscreen()
+bool OptionsModel::GetChangeResolution()
 {
-	return ui::Engine::Ref().GetAltFullscreen();
+	return ui::Engine::Ref().GetChangeResolution();
 }
 
-void OptionsModel::SetAltFullscreen(bool altFullscreen)
+void OptionsModel::SetChangeResolution(bool newChangeResolution)
 {
-	ui::Engine::Ref().SetAltFullscreen(altFullscreen);
-	Client::Ref().SetPref("AltFullscreen", altFullscreen);
+	ui::Engine::Ref().SetChangeResolution(newChangeResolution);
+	GlobalPrefs::Ref().Set("AltFullscreen", newChangeResolution);
 	notifySettingsChanged();
 }
 
@@ -200,7 +287,19 @@ bool OptionsModel::GetForceIntegerScaling()
 void OptionsModel::SetForceIntegerScaling(bool forceIntegerScaling)
 {
 	ui::Engine::Ref().SetForceIntegerScaling(forceIntegerScaling);
-	Client::Ref().SetPref("ForceIntegerScaling", forceIntegerScaling);
+	GlobalPrefs::Ref().Set("ForceIntegerScaling", forceIntegerScaling);
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetBlurryScaling()
+{
+	return ui::Engine::Ref().GetBlurryScaling();
+}
+
+void OptionsModel::SetBlurryScaling(bool newBlurryScaling)
+{
+	ui::Engine::Ref().SetBlurryScaling(newBlurryScaling);
+	GlobalPrefs::Ref().Set("BlurryScaling", newBlurryScaling);
 	notifySettingsChanged();
 }
 
@@ -211,7 +310,18 @@ bool OptionsModel::GetFastQuit()
 void OptionsModel::SetFastQuit(bool fastquit)
 {
 	ui::Engine::Ref().SetFastQuit(fastquit);
-	Client::Ref().SetPref("FastQuit", bool(fastquit));
+	GlobalPrefs::Ref().Set("FastQuit", bool(fastquit));
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetGlobalQuit()
+{
+	return ui::Engine::Ref().GetGlobalQuit();
+}
+void OptionsModel::SetGlobalQuit(bool newGlobalQuit)
+{
+	ui::Engine::Ref().SetGlobalQuit(newGlobalQuit);
+	GlobalPrefs::Ref().Set("GlobalQuit", newGlobalQuit);
 	notifySettingsChanged();
 }
 
@@ -221,7 +331,7 @@ int OptionsModel::GetDecoSpace()
 }
 void OptionsModel::SetDecoSpace(int decoSpace)
 {
-	Client::Ref().SetPref("Simulation.DecoSpace", decoSpace);
+	GlobalPrefs::Ref().Set("Simulation.DecoSpace", decoSpace);
 	gModel->SetDecoSpace(decoSpace);
 	notifySettingsChanged();
 }
@@ -234,7 +344,7 @@ bool OptionsModel::GetShowAvatars()
 void OptionsModel::SetShowAvatars(bool state)
 {
 	ui::Engine::Ref().ShowAvatars = state;
-	Client::Ref().SetPref("ShowAvatars", state);
+	GlobalPrefs::Ref().Set("ShowAvatars", state);
 	notifySettingsChanged();
 }
 
@@ -245,7 +355,7 @@ bool OptionsModel::GetMouseClickRequired()
 
 void OptionsModel::SetMouseClickRequired(bool mouseClickRequired)
 {
-	Client::Ref().SetPref("MouseClickRequired", mouseClickRequired);
+	GlobalPrefs::Ref().Set("MouseClickRequired", mouseClickRequired);
 	gModel->SetMouseClickRequired(mouseClickRequired);
 	notifySettingsChanged();
 }
@@ -257,7 +367,7 @@ bool OptionsModel::GetIncludePressure()
 
 void OptionsModel::SetIncludePressure(bool includePressure)
 {
-	Client::Ref().SetPref("Simulation.IncludePressure", includePressure);
+	GlobalPrefs::Ref().Set("Simulation.IncludePressure", includePressure);
 	gModel->SetIncludePressure(includePressure);
 	notifySettingsChanged();
 }
@@ -269,7 +379,7 @@ bool OptionsModel::GetPerfectCircle()
 
 void OptionsModel::SetPerfectCircle(bool perfectCircle)
 {
-	Client::Ref().SetPref("Brush.PerfectCircleBrush", perfectCircle);
+	GlobalPrefs::Ref().Set("PerfectCircleBrush", perfectCircle);
 	gModel->SetPerfectCircle(perfectCircle);
 	notifySettingsChanged();
 }
@@ -370,8 +480,67 @@ bool OptionsModel::GetMomentumScroll()
 
 void OptionsModel::SetMomentumScroll(bool state)
 {
-	Client::Ref().SetPref("MomentumScroll", state);
+	GlobalPrefs::Ref().Set("MomentumScroll", state);
 	ui::Engine::Ref().MomentumScroll = state;
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetRedirectStd()
+{
+	return Client::Ref().GetRedirectStd();
+}
+
+void OptionsModel::SetRedirectStd(bool newRedirectStd)
+{
+	GlobalPrefs::Ref().Set("RedirectStd", newRedirectStd);
+	Client::Ref().SetRedirectStd(newRedirectStd);
+	notifySettingsChanged();
+}
+bool OptionsModel::GetAutoStartupRequest()
+{
+	return Client::Ref().GetAutoStartupRequest();
+}
+
+void OptionsModel::SetAutoStartupRequest(bool newAutoStartupRequest)
+{
+	GlobalPrefs::Ref().Set("AutoStartupRequest", newAutoStartupRequest);
+	Client::Ref().SetAutoStartupRequest(newAutoStartupRequest);
+	notifySettingsChanged();
+}
+
+SimFpsLimit OptionsModel::GetFpsLimit()
+{
+	return gModel->GetView()->GetSimFpsLimit();
+}
+void OptionsModel::SetFpsLimit(SimFpsLimit newFpsLimit)
+{
+	float saved = 2;
+	if (auto *fpsLimitExplicit = std::get_if<FpsLimitExplicit>(&newFpsLimit))
+	{
+		saved = fpsLimitExplicit->value;
+	}
+	GlobalPrefs::Ref().Set("FpsLimit", saved);
+	return gModel->GetView()->SetSimFpsLimit(newFpsLimit);
+	notifySettingsChanged();
+}
+
+DrawLimit OptionsModel::GetDrawLimit()
+{
+	return ui::Engine::Ref().GetDrawingFrequencyLimit();
+}
+void OptionsModel::SetDrawLimit(DrawLimit newDrawLimit)
+{
+	int saved = 0;
+	if (std::holds_alternative<DrawLimitDisplay>(newDrawLimit))
+	{
+		saved = -1;
+	}
+	if (auto *drawLimitExplicit = std::get_if<DrawLimitExplicit>(&newDrawLimit))
+	{
+		saved = drawLimitExplicit->value;
+	}
+	GlobalPrefs::Ref().Set("DrawLimit", saved);
+	ui::Engine::Ref().SetDrawingFrequencyLimit(newDrawLimit);
 	notifySettingsChanged();
 }
 
