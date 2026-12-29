@@ -1,5 +1,9 @@
-The Powder Toy - June 2026
-==========================
+The Powder Toy - Ultimata Mod (Continued)
+=========================================
+
+> **Note:** This is a maintained continuation/fork of [Bowserinator/TPT-Ultimata-Mod](https://github.com/Bowserinator/TPT-Ultimata-Mod), updated to the latest version of **The Powder Toy** ([The-Powder-Toy/The-Powder-Toy](https://github.com/The-Powder-Toy/The-Powder-Toy)). I will continue maintaining this mod with upstream updates, bug fixes, and new additions.
+>
+> All original Ultimata Mod credit goes to **Bowserinator**, and all base game credit goes to **The Powder Toy** contributors.
 
 Get the latest version [from the Powder Toy website](https://powdertoy.co.uk/Download.html). We're also on [Steam](https://store.steampowered.com/app/1148350/The_Powder_Toy/).
 
