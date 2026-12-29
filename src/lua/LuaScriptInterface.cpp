@@ -190,14 +190,16 @@ LuaScriptInterface::LuaScriptInterface(GameController *newGameController, GameMo
 	}
 
 	auto multiplayerSpan = multiplayer_lua.AsCharSpan();
-	if (luaL_loadbuffer(L, multiplayerSpan.data(), multiplayerSpan.size(), "@[built-in multiplayer.lua]") || tpt_lua_pcall(L, 0, 0, 0, eventTraitNone))
+	if (luaL_loadbuffer(L, multiplayerSpan.data(), multiplayerSpan.size(), "@[built-in multiplayer.lua]") || tpt_lua_pcall(L, 0, 0, 0, eventTraitInterface))
 	{
-		throw std::runtime_error(ByteString("failed to load built-in TPTMP: ") + tpt_lua_toByteString(L, -1));
+		fprintf(stderr, "failed to load built-in TPTMP: %s\n", tpt_lua_toByteString(L, -1).c_str());
+		lua_pop(L, 1);
 	}
 	auto scriptSpan = script_lua.AsCharSpan();
-	if (luaL_loadbuffer(L, scriptSpan.data(), scriptSpan.size(), "@[built-in script.lua]") || tpt_lua_pcall(L, 0, 0, 0, eventTraitNone))
+	if (luaL_loadbuffer(L, scriptSpan.data(), scriptSpan.size(), "@[built-in script.lua]") || tpt_lua_pcall(L, 0, 0, 0, eventTraitInterface))
 	{
-		throw std::runtime_error(ByteString("failed to load built-in script manager: ") + tpt_lua_toByteString(L, -1));
+		fprintf(stderr, "failed to load built-in script manager: %s\n", tpt_lua_toByteString(L, -1).c_str());
+		lua_pop(L, 1);
 	}
 }
 
