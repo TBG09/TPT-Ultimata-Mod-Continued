@@ -39,5 +39,5 @@ void Element::Element_INDI() {
 	HighTemperature = ITH;
 	HighTemperatureTransition = NT;
 
-	Update = NULL;
+	Update = nullptr;
 }

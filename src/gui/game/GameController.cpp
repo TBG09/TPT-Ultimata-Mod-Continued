@@ -221,7 +221,7 @@ void GameController::HistorySnapshot()
 		gameModel->SetHistory(history);
 		gameModel->SetHistoryPosition(std::min((size_t)historyPosition+1, history.size()));
 		delete gameModel->GetRedoHistory();
-		gameModel->SetRedoHistory(NULL);
+		gameModel->SetRedoHistory(nullptr);
 	}
 }
 

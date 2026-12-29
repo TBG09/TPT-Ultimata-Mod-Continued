@@ -119,7 +119,7 @@ void SoundHandler::SDLAudioCallback(void *data, Uint8 *buffer, int length) {
                 }
                 case SINE:
                 default:
-                    tone += (std::sin(note->count / samples_per_sine * M_PI * 2) + 1) * 127.4 / 2;
+                    tone += (std::sin(note->count / samples_per_sine * 3.14159265358979323846 * 2) + 1) * 127.4 / 2;
                     break;
             }
             note->count++;

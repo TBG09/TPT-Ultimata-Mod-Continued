@@ -44,7 +44,7 @@ void Element::Element_CAPR() {
 	HighTemperatureTransition = PT_LAVA;
 
 	Update = &update;
-	Graphics = NULL;
+	Graphics = nullptr;
 }
 
 static int update(UPDATE_FUNC_ARGS) {

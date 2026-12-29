@@ -58,7 +58,7 @@ GameModel::GameModel(GameView *newView):
 	activeMenu(SC_POWDERS),
 	currentBrush(0),
 	toolStrength(1.0f),
-	redoHistory(NULL),
+	redoHistory(nullptr),
 	historyPosition(0),
 	activeColourPreset(0),
 	colourSelector(false),
