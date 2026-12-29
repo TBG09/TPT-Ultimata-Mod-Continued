@@ -94,7 +94,7 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*firer = 255, *fireg = 255, *fireb = 255, *firea = 20;
 
 	// Glint
-	if ((unsigned int)(cpart->x + cpart->y) % 100 == ren->sim->timer % 100)
+	if ((unsigned int)(cpart->x + cpart->y) % 100 == gfctx.sim->timer % 100)
 		*colg = *colr = *colb = 255;
 	return 0;
 }

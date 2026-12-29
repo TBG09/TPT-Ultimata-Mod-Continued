@@ -28,9 +28,10 @@ namespace SHIPS {
 
 	// Generate a random unused ship id in ships
 	int generate_ship_id() {
+		static RNG rng;
 		int id;
 		do {
-			id = RNG::Ref().between(0, 10000000);
+			id = rng.between(0, 10000000);
 			if (!is_ship(id))
 				return id;
 		} while (true);
@@ -69,10 +70,11 @@ namespace SHIPS {
 			// 	X
 			// has 3 direcitons it can output (3 surrounding empty spaces)
 			tx = ty = c = 0;
+			int px = (int)(sim->parts[*i].x + 0.5f), py = (int)(sim->parts[*i].y + 0.5f);
 			for (int rx = -1; rx <= 1; ++rx)
 			for (int ry = -1; ry <= 1; ++ry)
-			if (BOUNDS_CHECK && (rx || ry)) {
-				r = sim->pmap[(int)(ry + sim->parts[*i].y + 0.5f)][(int)(rx + sim->parts[*i].x + 0.5f)];
+			if (px + rx >= 0 && py + ry >= 0 && px + rx < XRES && py + ry < YRES && (rx || ry)) {
+				r = sim->pmap[py + ry][px + rx];
 				if (!r) tx -= rx, ty -= ry, ++c;
 			}
 

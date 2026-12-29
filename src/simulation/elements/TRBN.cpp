@@ -52,8 +52,8 @@ void Element::Element_TRBN() {
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
-	sim->parts[i].tmp3 = TO_FIXED_E(0.3f, PT_TRBN);
-	sim->parts[i].tmp4 = TO_FIXED_E(1.0f, PT_TRBN);
+	sim->parts[i].tmp3 = TO_FIXED(0.3f, SimulationData::CRef().elements[PT_TRBN].FixedMultiplier);
+	sim->parts[i].tmp4 = TO_FIXED(1.0f, SimulationData::CRef().elements[PT_TRBN].FixedMultiplier);
 }
 
 static int update(UPDATE_FUNC_ARGS) {
@@ -63,7 +63,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	float air_speed = sqrtf(vx * vx + vy * vy);
 
 	int rx, ry, r;
-	bool fastpart = air_speed > FROM_FIXED_E(sim->parts[i].tmp3, PT_TRBN);
+	bool fastpart = air_speed > FROM_FIXED(sim->parts[i].tmp3, SimulationData::CRef().elements[PT_TRBN].FixedMultiplier);
 	bool already_animate = false;
 	for (rx = -1; rx <= 1; ++rx)
 	for (ry = -1; ry <= 1; ++ry)
@@ -72,7 +72,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (!r) continue;
 
 			float absv = sqrtf(parts[ID(r)].vx * parts[ID(r)].vx + parts[ID(r)].vy * parts[ID(r)].vy);
-			if (absv > FROM_FIXED_E(sim->parts[i].tmp4, PT_TRBN))
+			if (absv > FROM_FIXED(sim->parts[i].tmp4, SimulationData::CRef().elements[PT_TRBN].FixedMultiplier))
 				fastpart = true;
 
 			if (fastpart && !already_animate) {
@@ -85,7 +85,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_BLOD);
 			}
 
-			if (fastpart && sim->elements[TYP(r)].Properties & PROP_CONDUCTS) {
+			if (fastpart && SimulationData::CRef().elements[TYP(r)].Properties & PROP_CONDUCTS) {
 				parts[ID(r)].ctype = TYP(r);
 				parts[ID(r)].life = 4;
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_SPRK);

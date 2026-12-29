@@ -101,9 +101,8 @@ static int update(UPDATE_FUNC_ARGS)
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Element has custom frozen graphics function
-	if (cpart->ctype > 0 && cpart->ctype < PT_NUM && ren->sim->elements[cpart->ctype].FrozenGraphics) {
-		return ren->sim->elements[cpart->ctype].FrozenGraphics(ren, cpart, nx, ny, pixel_mode,
-			cola, colr, colg, colb, firea, firer, fireg, fireb);
+	if (cpart->ctype > 0 && cpart->ctype < PT_NUM && SimulationData::CRef().elements[cpart->ctype].FrozenGraphics) {
+		return SimulationData::CRef().elements[cpart->ctype].FrozenGraphics(GRAPHICS_FUNC_SUBCALL_ARGS);
 	}
 	return 0;
 }

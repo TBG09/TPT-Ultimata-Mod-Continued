@@ -54,13 +54,13 @@ static int update(UPDATE_FUNC_ARGS) {
 	 */
 	// Evaporate
 	if (parts[i].temp > 373.0f) {
-		sim->part_change_type(i, x, y, RNG::Ref().chance(1, 3) ? PT_CLCM : PT_WTRV);
+		sim->part_change_type(i, x, y, sim->rng.chance(1, 3) ? PT_CLCM : PT_WTRV);
 		return 1;
 	}
 
-	if (parts[i].temp > 63.0f + 273.15f && RNG::Ref().chance(1, 2000))
+	if (parts[i].temp > 63.0f + 273.15f && sim->rng.chance(1, 2000))
 		parts[i].tmp = 1, parts[i].life = 0; // Pasturized!
-	if (parts[i].temp > 72.0f + 273.15f && RNG::Ref().chance(1, 100))
+	if (parts[i].temp > 72.0f + 273.15f && sim->rng.chance(1, 100))
 		parts[i].tmp = 1, parts[i].life = 0; // Pasturized!
 
 	// Cold milk doesn't spoil as fast
@@ -70,7 +70,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		parts[i].life += 5;
 
 	// Spoil
-	if (parts[i].life > 18000 && RNG::Ref().chance(1, 7000)) {
+	if (parts[i].life > 18000 && sim->rng.chance(1, 7000)) {
 		sim->kill_part(i);
 		sim->create_part(-1, x, y, PT_BCTR);
 		return 1;

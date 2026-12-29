@@ -68,10 +68,10 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 		}
 
-	if (other_ca_count == 0 && RNG::Ref().chance(1, 500)) {
+	if (other_ca_count == 0 && sim->rng.chance(1, 500)) {
 		sim->part_change_type(i, x, y, PT_FIRE);
 		parts[i].temp += 500.0f;
-		parts[i].life = RNG::Ref().between(50, 200);
+		parts[i].life = sim->rng.between(50, 200);
 		return 1;
 	}
 

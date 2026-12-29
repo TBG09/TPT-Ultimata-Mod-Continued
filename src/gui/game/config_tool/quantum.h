@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -149,6 +149,6 @@ void ConfigQuantumWindow::DoDraw() {
 
 void ConfigQuantumWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }

@@ -54,7 +54,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 */
 
 	// Chance to dissolve if too wet
-	if (parts[i].life > 4000 && RNG::Ref().chance(1, 900)) {
+	if (parts[i].life > 4000 && sim->rng.chance(1, 900)) {
 		parts[i].dcolour = 0;
 		sim->part_change_type(i, x, y, PT_PULP);
 		return 1;
@@ -89,20 +89,20 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 			}
 
-			bool is_water = sim->elements[rt].Properties & PROP_WATER || rt == PT_WTRV;
+			bool is_water = SimulationData::CRef().elements[rt].Properties & PROP_WATER || rt == PT_WTRV;
 
 			// Stain self
 			if (rt != PT_PULP && (rx == 0 || ry == 0) && !is_water &&
-					(sim->elements[rt].Properties & TYPE_LIQUID || sim->elements[rt].Properties & TYPE_PART)) {
-				int color = sim->elements[rt].Colour;
-				int ro = PIXR(color), go = PIXG(color), bo = PIXB(color);
+					(SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID || SimulationData::CRef().elements[rt].Properties & TYPE_PART)) {
+				RGB color = SimulationData::CRef().elements[rt].Colour;
+				int ro = color.Red, go = color.Green, bo = color.Blue;
 
 				// Either self is not stained, or staining with same color
 				if (parts[i].dcolour == 0 || (ro == ri && go == gi && bo == bi)) {
-					color = PIXRGB(std::min((int)(ro * 1.5f), 255),
+					pixel packed = RGB(std::min((int)(ro * 1.5f), 255),
 								   std::min((int)(go * 1.5f), 255),
-								   std::min((int)(bo * 1.5f), 255));
-					parts[i].dcolour = color + 0xFF000000;
+								   std::min((int)(bo * 1.5f), 255)).Pack();
+					parts[i].dcolour = packed | 0xFF000000;
 				}
 			}
 
@@ -114,7 +114,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 
 			// Diffuse wetness
-			if (RNG::Ref().chance(1, 8) && rt == PT_PAPR && parts[ID(r)].life < parts[i].life) {
+			if (sim->rng.chance(1, 8) && rt == PT_PAPR && parts[ID(r)].life < parts[i].life) {
 				int lose = std::min(parts[i].life, 1000);
 				parts[i].life -= lose;
 				parts[ID(r)].life += lose;

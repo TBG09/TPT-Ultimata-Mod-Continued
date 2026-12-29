@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -82,7 +82,7 @@ ConfigDRAYWindow::ConfigDRAYWindow(ConfigTool * tool_, Simulation * sim_, ui::Po
 	ctype = make_left_textbox(ui::Point(100, 24), ui::Point(80, 15), "", "NONE");
 	ELEMENT_INPUT(ctype, ctype_val)
 	ctype_val = sim->parts[pid].ctype;
-	String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+	String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
     ctype->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
 	AddComponent(ctype);
 
@@ -130,16 +130,16 @@ void ConfigDRAYWindow::DoDraw() {
     int gapendx = pos.X + (2 * distance + gap_val) * isign_angle(cos(angle));
 	int gapendy = pos.Y + (2 * distance + gap_val) * isign_angle(sin(angle));
 
-	g->draw_line(pos.X, pos.Y, endx, endy, 255, 0, 0, 255);
-	g->draw_line(gapstartx, gapstarty, gapendx, gapendy, 135, 0, 0, 255);
+	g->BlendLine({ pos.X, pos.Y }, { endx, endy }, RGBA(255, 0, 0, 255));
+	g->BlendLine({ gapstartx, gapstarty }, { gapendx, gapendy }, RGBA(135, 0, 0, 255));
 
 	String minilabel = String::Build(distance, "px / ", "Gap: ", gap_val, " px");
-	g->drawtext((pos.X + endx) / 2 - g->textwidth(minilabel) / 2, (pos.Y + endy) / 2 - 8,
-		minilabel, 255, 255, 255, 255);
-	g->drawcircle(pos.X, pos.Y, 4, 4, 255, 255, 255, 255);
+	g->BlendText({ (pos.X + endx) / 2 - Graphics::TextSize(minilabel).X / 2, (pos.Y + endy) / 2 - 8 },
+		minilabel, RGBA(255, 255, 255, 255));
+	g->BlendEllipse({ pos.X, pos.Y }, { 4, 4 }, RGBA(255, 255, 255, 255));
 
-	g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-	g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+	g->DrawFilledRect(RectSized<int>({ XRES, 0 }, { WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+	g->DrawFilledRect(RectSized<int>({ 0, YRES - 1 }, { WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
 	ui::Window::DoDraw();
 }
 
@@ -178,8 +178,8 @@ void ConfigDRAYWindow::DoMouseDown(int x, int y, unsigned button) {
 
 void ConfigDRAYWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }
 
 #undef DEG45

@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"
@@ -101,7 +101,7 @@ ConfigForceWindow::ConfigForceWindow(ConfigTool * tool_, Simulation * sim_, ui::
 
         input2 = make_left_textbox(ui::Point(120, 36), ui::Point(60, 15), "", "NONE");
         val = sim->parts[pid].ctype;
-        String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+        String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
         input2->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
         ELEMENT_INPUT(input2, val);
     }
@@ -110,14 +110,11 @@ ConfigForceWindow::ConfigForceWindow(ConfigTool * tool_, Simulation * sim_, ui::
     // Rest of window
     ui::Button *okayButton = make_center_button(ui::Point(Size.X / 2, Size.Y - 16), ui::Point(Size.X / 2, 16), "OK");
     okayButton->SetActionCallback({[this] {
-        PropertyValue value;
-        value.Float = temp;
-        sim->flood_prop(pos.X, pos.Y, offsetof(Particle, temp), value, StructProperty::Float);
-        value.Integer = val;
+        sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TEMP, temp });
         if (rt == PT_FRAY)
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, tmp), value, StructProperty::Integer);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TMP, val });
         else if (rt == PT_RPEL)
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, ctype), value, StructProperty::Integer);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_CTYPE, val });
 
         CloseActiveWindow();
         SelfDestruct();
@@ -134,22 +131,22 @@ ConfigForceWindow::ConfigForceWindow(ConfigTool * tool_, Simulation * sim_, ui::
 void ConfigForceWindow::DoDraw() {
     if (rt == PT_FRAY || rt == PT_RPEL) {
         Graphics * g = GetGraphics();
-        g->drawcircle(pos.X, pos.Y, 1, 1, 255, 255, 255, 255);
+        g->BlendEllipse({ pos.X, pos.Y }, { 1, 1 }, RGBA(255, 255, 255, 255));
 
         // FRAY: draw the lines around it
         if (rt == PT_FRAY) {
-            g->draw_line(pos.X, pos.Y + 1, pos.X, pos.Y + val, 255, 0, 0, 160);
-            g->draw_line(pos.X, pos.Y - 1, pos.X, pos.Y - val, 255, 0, 0, 160);
-            g->draw_line(pos.X - 1, pos.Y, pos.X + val, pos.Y, 255, 0, 0, 160);
-            g->draw_line(pos.X + 1, pos.Y, pos.X - val, pos.Y, 255, 0, 0, 160);
+            g->BlendLine({ pos.X, pos.Y + 1 }, { pos.X, pos.Y + val }, RGBA(255, 0, 0, 160));
+            g->BlendLine({ pos.X, pos.Y - 1 }, { pos.X, pos.Y - val }, RGBA(255, 0, 0, 160));
+            g->BlendLine({ pos.X - 1, pos.Y }, { pos.X + val, pos.Y }, RGBA(255, 0, 0, 160));
+            g->BlendLine({ pos.X + 1, pos.Y }, { pos.X - val, pos.Y }, RGBA(255, 0, 0, 160));
         }
         // RPEL: Draw the affected region
         else if (rt == PT_RPEL) {
-            g->fillrect(pos.X - 10, pos.Y - 10, 21, 21, 0, 255, 0, 160);
+            g->BlendFilledRect(RectSized<int>({ pos.X - 10, pos.Y - 10 }, { 21, 21 }), RGBA(0, 255, 0, 160));
         }
 
-        g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-        g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+        g->DrawFilledRect(RectSized<int>({ XRES, 0 }, { WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+        g->DrawFilledRect(RectSized<int>({ 0, YRES - 1 }, { WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
     }
 
 	ui::Window::DoDraw();
@@ -157,6 +154,6 @@ void ConfigForceWindow::DoDraw() {
 
 void ConfigForceWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }

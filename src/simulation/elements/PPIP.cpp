@@ -49,7 +49,6 @@ void Element::Element_PPIP()
 	Graphics = &Element_PIPE_graphics;
 }
 
-constexpr int PFLAG_NORMALSPEED            = 0x00010000;
 // parts[].tmp flags
 // trigger flags to be processed this frame (trigger flags for next frame are shifted 3 bits to the left):
 constexpr int PPIP_TMPFLAG_TRIGGER_ON      = 0x10000000;

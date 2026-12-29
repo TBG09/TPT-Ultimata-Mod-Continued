@@ -46,12 +46,12 @@ static int update(UPDATE_FUNC_ARGS) {
 	r = sim->photons[y][x];
 	
 	// React with NEUT to make carbon, hydrogen, oxygen
-	if (TYP(r) == PT_NEUT && RNG::Ref().chance(1, 20)) {
+	if (TYP(r) == PT_NEUT && sim->rng.chance(1, 20)) {
 		sim->kill_part(ID(r));
-		if (RNG::Ref().chance(1, 3))
+		if (sim->rng.chance(1, 3))
 			sim->part_change_type(i, x, y, PT_CRBN);
 		else
-			sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_O2 : PT_H2);
+			sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_O2 : PT_H2);
 		return 0;
 	}
 
@@ -64,13 +64,13 @@ static int update(UPDATE_FUNC_ARGS) {
 				// Dissolve
 				if (TYP(r) == PT_WATR || TYP(r) == PT_DSTW) {
 					sim->part_change_type(ID(r), parts[ID(r)].x, parts[ID(r)].y, PT_SWTR);
-					if (RNG::Ref().chance(1, 2))
+					if (sim->rng.chance(1, 2))
 						sim->kill_part(i);
 					return 0;
 				}
 
 				// Grow YEST
-				else if (TYP(r) == PT_YEST && RNG::Ref().chance(1, 300)) {
+				else if (TYP(r) == PT_YEST && sim->rng.chance(1, 300)) {
 					sim->part_change_type(i, parts[i].x, parts[i].y, PT_YEST);
 					return 0;
 				}
@@ -79,8 +79,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				else if (TYP(r) == PT_ACID || TYP(r) == PT_CAUS) {
 					parts[i].temp += 120.0f;
 					sim->part_change_type(ID(r), parts[ID(r)].x, parts[ID(r)].y,
-						RNG::Ref().chance(1, 2) ? PT_CRBN : PT_WTRV);
-					if (RNG::Ref().chance(1, 2))
+						sim->rng.chance(1, 2) ? PT_CRBN : PT_WTRV);
+					if (sim->rng.chance(1, 2))
 						sim->kill_part(i);
 					return 0;
 				}

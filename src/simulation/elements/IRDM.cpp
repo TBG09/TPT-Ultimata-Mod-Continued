@@ -65,7 +65,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			
 			// Corroded by hot molten SALT
 			if (parts[ID(r)].temp > 2273.15f && rt == PT_LAVA &&
-					parts[ID(r)].ctype == PT_SALT && RNG::Ref().chance(1, 500)) {
+					parts[ID(r)].ctype == PT_SALT && sim->rng.chance(1, 500)) {
 				sim->kill_part(i);
 				return 1;
 			}

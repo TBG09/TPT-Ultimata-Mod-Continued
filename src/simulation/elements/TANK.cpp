@@ -66,15 +66,15 @@ static void changeType(ELEMENT_CHANGETYPE_FUNC_ARGS) {
 	if (to == PT_NONE && sim->parts[i].life <= 0) {
 		// Die into a tank shaped pile of BRMT and BREC
 		int j, t;
-		float angle = FROM_FIXED_E(sim->parts[i].tmp3, PT_TANK);
+		float angle = FROM_FIXED(sim->parts[i].tmp3, SimulationData::CRef().elements[PT_TANK].FixedMultiplier);
 		for (auto px = KV2_PIXELS.begin(); px != KV2_PIXELS.end(); ++px) {
-			t = RNG::Ref().between(0, 100);
+			t = sim->rng.between(0, 100);
 			if (t < 70)
 				j = Element_CYTK_create_part(sim, px->x, px->y, PT_BRMT, angle, sim->parts, i);
 			else
 				j = Element_CYTK_create_part(sim, px->x, px->y, PT_BREC, angle, sim->parts, i);
 			if (j > -1) {
-				sim->parts[j].dcolour = 0xCF000000 | PIXRGB(px->r, px->g, px->b);
+				sim->parts[j].dcolour = 0xCF000000 | RGB(px->r, px->g, px->b).Pack();
 				sim->parts[j].vx = sim->parts[i].vx;
 				sim->parts[j].vy = sim->parts[i].vy;
 				sim->parts[j].temp = sim->parts[i].temp;
@@ -99,13 +99,13 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * the STKM and STK2
 	 */
 	float ovx = parts[i].vx, ovy = parts[i].vy;
-	float angle = FROM_FIXED_E(parts[i].tmp3, PT_TANK);
+	float angle = FROM_FIXED(parts[i].tmp3, SimulationData::CRef().elements[PT_TANK].FixedMultiplier);
 	bool has_collision;
 	Element_CYTK_initial_collision(sim, parts, i, KV2, has_collision);
 
 	// Collision damage
 	if (has_collision && (fabs(ovx) > KV2.collision_speed || fabs(ovy) > KV2.collision_speed)) {
-		parts[i].life -= RNG::Ref().between(0, 25);
+		parts[i].life -= sim->rng.between(0, 25);
 	}
 
 	// Heat damage
@@ -122,15 +122,15 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// If life <= 150 spawn sparks (EMBR)
 	if (parts[i].life <= 150) {
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, KV2.width * 0.4f, -KV2.height / 2, PT_EMBR, angle, parts, i);
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, -KV2.width * 0.4f, -KV2.height / 2, PT_EMBR, angle, parts, i);
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, 0, -KV2.height / 2, PT_EMBR, angle, parts, i);
 	}
 	// If life <= 300 spawn fire damage
-	if (parts[i].life <= 300 && RNG::Ref().chance(1, 30)) {
+	if (parts[i].life <= 300 && sim->rng.chance(1, 30)) {
 		Element_CYTK_create_part(sim, -KV2.width * 0.4f, -KV2.height / 2, PT_FIRE, angle, parts, i);
 	}
 
@@ -183,9 +183,9 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (parts[i].tmp == 1 || parts[i].tmp == 2) { // Flamethrower
 				int j = Element_CYTK_create_part(sim, -KV2.width * 0.4f, -KV2.height / 2, PT_BCOL, angle, parts, i);
 				if (j > -1) {
-					parts[j].life = RNG::Ref().between(0, 100) + 50;
+					parts[j].life = sim->rng.between(0, 100) + 50;
 					parts[j].vx = parts[i].tmp4 ? 15 : -15;
-					parts[j].vy = -(RNG::Ref().between(0, 3) + 3);
+					parts[j].vy = -(sim->rng.between(0, 3) + 3);
 					if (parts[i].tmp == 1) // Plasma
 						parts[j].temp = 9000.0f;
 					rotate(parts[j].vx, parts[j].vy, angle);
@@ -218,6 +218,6 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*cola = 0;
-	draw_kv2(ren, cpart, FROM_FIXED(cpart->tmp3, ren->sim->elements[PT_TANK].FixedMultiplier));
+	draw_kv2(reinterpret_cast<Renderer *>(const_cast<RendererSettings *>(gfctx.ren)), const_cast<Particle *>(cpart), FROM_FIXED(cpart->tmp3, SimulationData::CRef().elements[PT_TANK].FixedMultiplier));
 	return 0;
 }

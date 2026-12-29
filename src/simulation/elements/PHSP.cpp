@@ -63,7 +63,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		parts[i].tmp--;
 
 	// Change to red PHSP if hot
-	if (parts[i].temp > 70.0f + 273.15f && RNG::Ref().chance(1, 2000))
+	if (parts[i].temp > 70.0f + 273.15f && sim->rng.chance(1, 2000))
 		parts[i].tmp2 = 1;
 
 	int rx, ry, r;
@@ -73,7 +73,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			r = pmap[y + ry][x + rx];
 
 			// White PHSP random combustion
-			if (!r && parts[i].tmp2 == 0 && RNG::Ref().chance(1, 1000000)) {
+			if (!r && parts[i].tmp2 == 0 && sim->rng.chance(1, 1000000)) {
 				sim->part_change_type(i, x, y, PT_FIRE);
 				parts[i].life = 100;
 				parts[i].temp += 200.0f;
@@ -82,13 +82,13 @@ static int update(UPDATE_FUNC_ARGS) {
 
 			// Ignite
 			if (TYP(r) == PT_FIRE || TYP(r) == PT_PLSM || TYP(r) == PT_LAVA) {
-				parts[i].life += RNG::Ref().between(0, 5);
+				parts[i].life += sim->rng.between(0, 5);
 			}
 			// Burn
 			else if (parts[i].life > 0 && !r) {
-				int ni = sim->create_part(-1, x + rx, y + ry, RNG::Ref().chance(1, 3) ? PT_EMBR : PT_FIRE);
+				int ni = sim->create_part(-1, x + rx, y + ry, sim->rng.chance(1, 3) ? PT_EMBR : PT_FIRE);
 				if (ni > -1) {
-					parts[ni].life = RNG::Ref().between(50, 200);
+					parts[ni].life = sim->rng.between(50, 200);
 					parts[ni].vx = rx;
 					parts[ni].vy = ry;
 					parts[ni].temp = parts[i].temp + 1500.0f;
@@ -111,7 +111,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (TYP(r) == PT_PHOT && parts[i].tmp2 == 0) {
 				sim->kill_part(ID(r));
 				parts[i].tmp += 30;
-				if (RNG::Ref().chance(1, 10))
+				if (sim->rng.chance(1, 10))
 					parts[i].tmp2 = 1;
 			}
 		}

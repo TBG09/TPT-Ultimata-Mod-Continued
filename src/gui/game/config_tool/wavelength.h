@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -142,14 +142,10 @@ ConfigWavelengthWindow::ConfigWavelengthWindow(ConfigTool * tool_, Simulation * 
 	ui::Button * okayButton = make_center_button(ui::Point(0, Size.Y-16), ui::Point(Size.X, 16), "OK");
 	okayButton->SetActionCallback({ [this] {
         // Set property
-        PropertyValue value1;
-        value1.Integer = wavelength;
-        sim->flood_prop(pos.X, pos.Y, offsetof(Particle, ctype), value1, StructProperty::Integer);
+        sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_CTYPE, wavelength });
 
         if (ptype == PT_FILT || ptype == PT_PFLT) {
-            PropertyValue value2;
-            value2.Integer = mode->GetOption().second;
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, tmp), value2, StructProperty::Integer);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TMP, mode->GetOption().second });
         }
 
         CloseActiveWindow();
@@ -167,10 +163,10 @@ void ConfigWavelengthWindow::DoDraw() {
     Graphics * gr = GetGraphics();
     for (unsigned int i = 0; i < wavelength_bits.size(); ++i) {
         float m = wavelength_bits[i] ? 1.0f : 0.4f;
-        gr->fillrect(Position.X + 8 + i * 10, Position.Y + 21, 10, 15,
-                     m * wavelength_colors[i].Red, m * wavelength_colors[i].Green, m * wavelength_colors[i].Blue,
-                     255);
-        gr->drawtext(Position.X + 11 + i * 10, Position.Y + 25, wavelength_bits[i] ? String("1") : String("0"), 0, 0, 0, 255);
+        gr->BlendFilledRect(RectSized<int>({ Position.X + 8 + int(i) * 10, Position.Y + 21 }, { 10, 15 }),
+                     RGBA(uint8_t(m * wavelength_colors[i].Red), uint8_t(m * wavelength_colors[i].Green), uint8_t(m * wavelength_colors[i].Blue),
+                     255));
+        gr->BlendText({ Position.X + 11 + int(i) * 10, Position.Y + 25 }, wavelength_bits[i] ? String("1") : String("0"), RGBA(0, 0, 0, 255));
     }
 
     // Get the actual wavelength color and draw below
@@ -186,13 +182,13 @@ void ConfigWavelengthWindow::DoDraw() {
     if (g > 255) g = 255;
     if (r > 255) r = 255;
 
-    gr->fillrect(Position.X + 8, Position.Y + 36, 10 * BITS, 5, r, g, b, 255);
+    gr->BlendFilledRect(RectSized<int>({ Position.X + 8, Position.Y + 36 }, { 10 * BITS, 5 }), RGBA(uint8_t(r), uint8_t(g), uint8_t(b), 255));
 }
 
 void ConfigWavelengthWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }
 
 #undef BITS

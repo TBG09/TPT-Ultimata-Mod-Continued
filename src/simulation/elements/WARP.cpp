@@ -69,7 +69,7 @@ static int update(UPDATE_FUNC_ARGS)
 			if (!r)
 				continue;
 			if (TYP(r)!=PT_WARP && TYP(r)!=PT_STKM && TYP(r)!=PT_STKM2 &&
-				!(sim->elements[TYP(r)].Properties & PROP_INDESTRUCTIBLE) && TYP(r)!=PT_BCLN && TYP(r)!=PT_PCLN)
+				!(SimulationData::CRef().elements[TYP(r)].Properties & PROP_INDESTRUCTIBLE) && TYP(r)!=PT_BCLN && TYP(r)!=PT_PCLN)
 			{
 				parts[i].x = parts[ID(r)].x;
 				parts[i].y = parts[ID(r)].y;

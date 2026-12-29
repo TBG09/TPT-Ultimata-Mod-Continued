@@ -65,7 +65,7 @@ void render_text(const std::vector<String> &lines, int align, float spacing, int
             for (unsigned short l = 0; l < (*map)[key]->sizeY; ++l) {
                 if ((*map)[key]->chars[(*map)[key]->sizeX * l + k]) {
                     if (g)
-                        g->drawrect(cx + k, cy + l, 1, 1, PIXR(color_or_element), PIXG(color_or_element), PIXB(color_or_element), 255);
+                        g->DrawPixel({ cx + k, cy + l }, RGB::Unpack(color_or_element));
                     else
                         sim->create_part(-1, cx + k, cy + l, color_or_element);
                 }

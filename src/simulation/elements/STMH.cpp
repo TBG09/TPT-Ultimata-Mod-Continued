@@ -77,7 +77,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				// Consume food
 				if (rt == PT_PLNT || rt == PT_VINE || rt == PT_SEED || rt == PT_POTO || rt == PT_HONY ||
 					rt == PT_SPDR || rt == PT_ANT || rt == PT_BEE || rt == PT_SUGR) {
-					if (RNG::Ref().chance(1, 500)) {
+					if (sim->rng.chance(1, 500)) {
 						parts[i].tmp += 50;
 						parts[i].tmp2 += 500;
 						sim->kill_part(ID(r));

@@ -125,10 +125,10 @@ void Element_SPDR_intersect_line(Simulation *sim, int sx, int sy, float vx, floa
 		r = sim->pmap[(int)ty][(int)tx];
 		if (r && (
 			(type == 1 && TYP(r) != type2) ||
-			(type == 2 && !(sim->elements[TYP(r)].Properties & TYPE_LIQUID)) ||
-			(type == 3 && !(sim->elements[TYP(r)].Properties & TYPE_GAS)) ||
-			(type == 4 && (sim->elements[TYP(r)].Properties & TYPE_SOLID || sim->elements[TYP(r)].Properties & TYPE_PART)) ||
-			((type == 5 || type == 9) && sim->elements[TYP(r)].Properties & TYPE_SOLID) ||
+			(type == 2 && !(SimulationData::CRef().elements[TYP(r)].Properties & TYPE_LIQUID)) ||
+			(type == 3 && !(SimulationData::CRef().elements[TYP(r)].Properties & TYPE_GAS)) ||
+			(type == 4 && (SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID || SimulationData::CRef().elements[TYP(r)].Properties & TYPE_PART)) ||
+			((type == 5 || type == 9) && SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID) ||
 			(type == 6 && TYP(r) != type2) ||
 			(type == 7 && TYP(r) == type2))) {
 			x = (int)tx, y = (int)ty;
@@ -144,7 +144,7 @@ void Element_SPDR_intersect_line(Simulation *sim, int sx, int sy, float vx, floa
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
-	sim->parts[i].tmp = RNG::Ref().chance(1, 2);
+	sim->parts[i].tmp = sim->rng.chance(1, 2);
 	sim->parts[i].tmp3 = -1;
 	sim->parts[i].tmp4 = -1;
 }
@@ -170,7 +170,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				if (!r) continue;
 				rt = TYP(r);
 
-				if (sim->elements[rt].Properties & TYPE_SOLID)
+				if (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID)
 					touching = true;
 
 				// Eat food on web
@@ -178,7 +178,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					sim->kill_part(ID(r));
 
 				// Randomly move along webs if its tmp2 is 3
-				else if (rt == PT_WEB && parts[i].tmp2 == 3 && RNG::Ref().chance(1, 8)) {
+				else if (rt == PT_WEB && parts[i].tmp2 == 3 && sim->rng.chance(1, 8)) {
 					parts[i].vx = rx;
 					parts[i].vy += ry;
 					return 0;
@@ -209,7 +209,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	else if (parts[i].tmp2 == 0) {
 		// Move left and up, randomize which one to avoid loops
 		if (parts[i].tmp == 0) {
-			if (RNG::Ref().chance(1, 2) && !pmap[y][x - 1] && NOTEMPTY(x - 1, y))
+			if (sim->rng.chance(1, 2) && !pmap[y][x - 1] && NOTEMPTY(x - 1, y))
 				--parts[i].x;
 			else if (!pmap[y - 1][x] && NOTEMPTY(x, y - 1))
 				--parts[i].y;
@@ -218,7 +218,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		} 
 		// Move down and right, randomize which one to avoid loops
 		else if (parts[i].tmp == 1) {
-			if (RNG::Ref().chance(1, 2) && !pmap[y][x + 1] && NOTEMPTY(x + 1, y))
+			if (sim->rng.chance(1, 2) && !pmap[y][x + 1] && NOTEMPTY(x + 1, y))
 				++parts[i].x;
 			else if (!pmap[y + 1][x] && NOTEMPTY(x, y + 1))
 				++parts[i].y;
@@ -235,13 +235,13 @@ static int update(UPDATE_FUNC_ARGS) {
 	// tmp2 = 0 means not started yet, randomly decide to start
 	// tmp2 = 1 means started, make the 2nd line
 	if ((parts[i].tmp2 == 1 && parts[i].tmp3 == -1) ||
-		(parts[i].tmp2 == 0 && parts[i].tmp3 == -1 && RNG::Ref().chance(1, 2000) && touching)) {
+		(parts[i].tmp2 == 0 && parts[i].tmp3 == -1 && sim->rng.chance(1, 2000) && touching)) {
 		int x1, y1;
 		float angle = 0.0f;
 
 		// Attempt to web 5 times
 		for (unsigned char k = 0; k < 5; ++k) {
-			angle = RNG::Ref().uniform01() * 2 * PI;
+			angle = sim->rng.uniform01() * 2 * PI;
 			Element_SPDR_intersect_line(sim, x, y, cos(angle), sin(angle), x1, y1, 5);
 			if (x1 == -1 && y1 == -1)
 				Element_SPDR_intersect_line(sim, x, y, -cos(angle), -sin(angle), x1, y1, 5);
@@ -261,7 +261,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	// Make the spokes and rings
 	else if (parts[i].tmp2 == 2 && parts[i].tmp3 == -1) {
 		// Attempt 32 spokes from a random starting point
-		float start = RNG::Ref().uniform01() * 2 * PI;
+		float start = sim->rng.uniform01() * 2 * PI;
 		float angle;
 		int x1, y1, x2, y2, x3, y3, webs = 0;
 

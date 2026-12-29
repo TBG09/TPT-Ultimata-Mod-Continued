@@ -65,7 +65,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		if (BOUNDS_CHECK && (rx || ry)) {
 			int r = pmap[y + ry][x + rx];
 			if (!r) {
-				if (RNG::Ref().chance(1, 6))
+				if (sim->rng.chance(1, 6))
 					parts[i].tmp = 1;
 				continue;
 			}
@@ -77,7 +77,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 
 			// Only be dissolved if not an oxide layer
-			else if (parts[i].tmp != 1 && (TYP(r) == PT_ACID || TYP(r) == PT_CAUS) && RNG::Ref().chance(1, 100)) {
+			else if (parts[i].tmp != 1 && (TYP(r) == PT_ACID || TYP(r) == PT_CAUS) && sim->rng.chance(1, 100)) {
 				sim->kill_part(i);
 				sim->kill_part(ID(r));
 				continue;

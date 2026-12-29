@@ -58,10 +58,10 @@ void Element::Element_BEE() {
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
-	sim->parts[i].dcolour = RNG::Ref().between(0, 7);
-	sim->parts[i].tmp2 = RNG::Ref().chance(1, 2);
+	sim->parts[i].dcolour = sim->rng.between(0, 7);
+	sim->parts[i].tmp2 = sim->rng.chance(1, 2);
 
-	if (RNG::Ref().chance(1, 500)) // Queen bee
+	if (sim->rng.chance(1, 500)) // Queen bee
 		sim->parts[i].tmp2 = 2;
 
 	sim->parts[i].tmp3 = (int)(sim->parts[i].x + 0.5f);
@@ -97,7 +97,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					r = pmap[y + ry][x + rx];
 					if (!r) {
 						int ni = sim->create_part(-1, x + rx, y + ry, PT_BEE);
-						parts[ni].tmp2 = RNG::Ref().chance(1, 2); // New bee cannot be queen
+						parts[ni].tmp2 = sim->rng.chance(1, 2); // New bee cannot be queen
 						parts[ni].tmp3 = parts[i].tmp3;
 						parts[ni].tmp4 = parts[i].tmp4;
 						return 0;
@@ -134,7 +134,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	}
 
 	// Randomly "fail" and decide to return to hive
-	if (RNG::Ref().chance(1, 5000)) {
+	if (sim->rng.chance(1, 5000)) {
 		parts[i].tmp = -1;
 	}
 	
@@ -151,7 +151,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					if (!(waxrx || waxry) &&
 							abs(rx) < 2 && abs(ry) < 2 &&    // Right next to spot and not already building WAX
 							((x + rx) / 2) % 2 == (y + ry) % 2 &&         // Hexagon shape
-							!parts[i].tmp2 && RNG::Ref().chance(1, 50) && // Is building
+							!parts[i].tmp2 && sim->rng.chance(1, 50) && // Is building
 							near_hive // Dont make too far from spawn
 						) {
 						waxrx = rx, waxry = ry;
@@ -162,8 +162,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Shouldn't make WAX if near non-HONY non-WAX solid or powder
 				if ((rt != PT_WAX && rt != PT_HONY && rt != PT_BEE) && (
-					sim->elements[rt].Properties & TYPE_SOLID ||
-					sim->elements[rt].Properties & TYPE_PART
+					SimulationData::CRef().elements[rt].Properties & TYPE_SOLID ||
+					SimulationData::CRef().elements[rt].Properties & TYPE_PART
 				))
 					should_make_wax = false;
 
@@ -208,19 +208,19 @@ static int update(UPDATE_FUNC_ARGS) {
 							}
 
 							// Pollinate PLNT (makes it grow)
-							if (rt == PT_PLNT && RNG::Ref().chance(1, 500))
+							if (rt == PT_PLNT && sim->rng.chance(1, 500))
 								sim->part_change_type(ID(r), parts[ID(r)].x, parts[ID(r)].y, PT_VINE);
 							
 							// Consume SUGR or SWTR
-							else if ((rt == PT_SUGR || rt == PT_SWTR || rt == PT_WATR) && RNG::Ref().chance(2, 100))
+							else if ((rt == PT_SUGR || rt == PT_SWTR || rt == PT_WATR) && sim->rng.chance(2, 100))
 								sim->kill_part(ID(r));
 						}
 					}
 					// Dont avoid other BEEs, WAX and HONY
 					else if (rt == PT_BEE || rt == PT_HONY) {
-						if (parts[ID(r)].temp > PREFERED_TEMP && RNG::Ref().chance(1, 100))
+						if (parts[ID(r)].temp > PREFERED_TEMP && sim->rng.chance(1, 100))
 							--parts[ID(r)].temp;
-						else if (parts[ID(r)].temp > PREFERED_TEMP && RNG::Ref().chance(1, 100))
+						else if (parts[ID(r)].temp > PREFERED_TEMP && sim->rng.chance(1, 100))
 							++parts[ID(r)].temp;
 
 						// Listen to other bees' dances
@@ -233,9 +233,9 @@ static int update(UPDATE_FUNC_ARGS) {
 					}
 					else if (rt == PT_WAX) {
 						// Regulate temperature
-						if (parts[ID(r)].temp > PREFERED_TEMP && RNG::Ref().chance(1, 100))
+						if (parts[ID(r)].temp > PREFERED_TEMP && sim->rng.chance(1, 100))
 							--parts[ID(r)].temp;
-						else if (parts[ID(r)].temp > PREFERED_TEMP && RNG::Ref().chance(1, 100))
+						else if (parts[ID(r)].temp > PREFERED_TEMP && sim->rng.chance(1, 100))
 							++parts[ID(r)].temp;
 
 						if (parts[i].life >= 100 && near_hive) {
@@ -254,7 +254,7 @@ static int update(UPDATE_FUNC_ARGS) {
 						}
 					}
 					// Avoid non-gases or hot objects
-					else if (rt != PT_WEB && (!(sim->elements[rt].Properties & TYPE_GAS) || parts[ID(r)].temp > 273.15f + 50.0f)) {
+					else if (rt != PT_WEB && (!(SimulationData::CRef().elements[rt].Properties & TYPE_GAS) || parts[ID(r)].temp > 273.15f + 50.0f)) {
 						tendx -= rx;
 						tendy -= ry;
 						++object_count;
@@ -278,7 +278,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	}
 
 	// Reset "give up" if near spawn
-	if (near_hive && RNG::Ref().chance(1, 100))
+	if (near_hive && sim->rng.chance(1, 100))
 		parts[i].tmp = 0;
 
 	if (freeze) {
@@ -301,7 +301,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			parts[i].vy -= 15.0f * sin(sim->timer / 3.0f);
 
 			// Length of dance depends on distance
-			if (RNG::Ref().chance(1, dis))
+			if (sim->rng.chance(1, dis))
 				parts[i].tmp = 0;
 		} else {
 			// Tend away from spawn if foraging, else towards
@@ -330,6 +330,8 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*colb *= ((float)cpart->dcolour + 1) / 6;
 
 	if (cpart->tmp2 == 2) // Queen bee is fatter by 1 px
-		ren->drawrect(cpart->x + 1, cpart->y, 1, 1, *colr, *colg, *colb, 255);
+	{
+		// TODO: drawrect unavailable via const RendererSettings* in GraphicsFuncContext
+	}
 	return 0;
 }

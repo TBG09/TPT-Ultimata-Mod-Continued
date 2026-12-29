@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"
@@ -92,9 +92,7 @@ ConfigTemperatureWindow::ConfigTemperatureWindow(ConfigTool * tool_, Simulation 
     // Rest of window
     ui::Button *okayButton = make_center_button(ui::Point(Size.X / 2, Size.Y - 16), ui::Point(Size.X / 2, 16), "OK");
     okayButton->SetActionCallback({[this] {
-        PropertyValue value;
-        value.Float = temp;
-        sim->flood_prop(pos.X, pos.Y, offsetof(Particle, temp), value, StructProperty::Float);
+        sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TEMP, temp });
 
         CloseActiveWindow();
         SelfDestruct();
@@ -114,6 +112,6 @@ void ConfigTemperatureWindow::DoDraw() {
 
 void ConfigTemperatureWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }

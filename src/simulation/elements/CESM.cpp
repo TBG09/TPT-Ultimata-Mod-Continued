@@ -84,7 +84,7 @@ int Element_CESM_update(UPDATE_FUNC_ARGS) {
 	// Release O2
 	if (parts[i].tmp == 1 && (parts[i].tmp > 500.0f + 273.15f || parts[i].life)) {
 		sim->part_change_type(i, x, y, PT_LCSM);
-		sim->create_part(-1, x + RNG::Ref().between(-1, 2), y + RNG::Ref().between(-1, 2), PT_O2);
+		sim->create_part(-1, x + sim->rng.between(-1, 2), y + sim->rng.between(-1, 2), PT_O2);
 		return 1;
 	}
 
@@ -99,11 +99,9 @@ int Element_CESM_update(UPDATE_FUNC_ARGS) {
 				if (parts[i].tmp != -1) {
 					if (parts[i].temp > 273.15f + 1600.0f ||
 						(rt == PT_FIRE || rt == PT_PLSM || rt == PT_DFLM ||
-						 sim->elements[rt].Properties & PROP_WATER || rt == PT_WTRV)) {
+						 SimulationData::CRef().elements[rt].Properties & PROP_WATER || rt == PT_WTRV)) {
 						explosion_type = rt;
-						PropertyValue value;
-						value.Integer = -1;
-						sim->flood_prop(x, y, offsetof(Particle, tmp), value, StructProperty::Integer);
+						sim->flood_prop(x, y, AccessProperty{ FIELD_TMP, -1 });
 					}
 				}
 				// PHOT to ELEC
@@ -112,11 +110,11 @@ int Element_CESM_update(UPDATE_FUNC_ARGS) {
 				// Acid reactions
 				else if (rt == PT_ACID || rt == PT_CAUS) {
 					if (parts[i].tmp == 1) {
-						sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_DSTW : PT_SALT);
+						sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_DSTW : PT_SALT);
 						return 1;
 					}
 					else {
-						sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_SALT : PT_H2);
+						sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_SALT : PT_H2);
 						return 1;
 					}
 				}
@@ -136,27 +134,27 @@ int Element_CESM_update(UPDATE_FUNC_ARGS) {
 		float otemp = parts[i].temp - 273.15f;
 
 		// Stolen from TNT lol
-		if (RNG::Ref().chance(1, 2)) {
-			if (RNG::Ref().chance(1, 2))
+		if (sim->rng.chance(1, 2)) {
+			if (sim->rng.chance(1, 2))
 				sim->create_part(-3, x, y, PT_FIRE);
 			else {
 				sim->create_part(-3, x, y, PT_SMKE);
-				parts[i].life = RNG::Ref().between(500, 549);
+				parts[i].life = sim->rng.between(500, 549);
 			}
 			parts[i].temp = restrict_flt((MAX_TEMP / 4) + otemp, MIN_TEMP, MAX_TEMP);
 		}
-		else if (RNG::Ref().chance(1, 10)) {
+		else if (sim->rng.chance(1, 10)) {
 			sim->create_part(-3, x, y, PT_EMBR);
 			parts[i].tmp = 0;
 			parts[i].life = 50;
 			parts[i].temp = restrict_flt((MAX_TEMP / 3) + otemp, MIN_TEMP, MAX_TEMP);
-			parts[i].vx = RNG::Ref().between(-10, 10);
-			parts[i].vy = RNG::Ref().between(-10, 10);
+			parts[i].vx = sim->rng.between(-10, 10);
+			parts[i].vy = sim->rng.between(-10, 10);
 		}
 
 		if (parts[i].tmp == 2 &&
 			(explosion_type == PT_WATR || explosion_type == PT_WTRV || explosion_type == PT_DSTW)) {
-			sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_GOLD : PT_SALT);
+			sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_GOLD : PT_SALT);
 		}
 		else {
 			sim->kill_part(i);

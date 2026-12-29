@@ -539,21 +539,21 @@ void VanillaOptionsView::UpdateEdgePressurePreview(float edgePres, bool isValid)
 	edgePressurePreview->Appearance.BackgroundHover = edgePressurePreview->Appearance.BackgroundInactive;
 }
 
-void OptionsView::EdgePressureToTextBox(float edgePres)
+void VanillaOptionsView::EdgePressureToTextBox(float edgePres)
 {
 	StringBuilder sb;
 	sb << Format::Precision(2) << edgePres;
 	edgePressure->SetText(sb.Build());
 }
 
-void OptionsView::VorticityCoeffToTextBox(float vorticity)
+void VanillaOptionsView::VorticityCoeffToTextBox(float vorticity)
 {
 	StringBuilder sb;
 	sb << Format::Precision(2) << vorticity;
 	vorticityCoeff->SetText(sb.Build());
 }
 
-void OptionsView::UpdateStartupRequestStatus()
+void VanillaOptionsView::UpdateStartupRequestStatus()
 {
 	switch (Client::Ref().GetStartupRequestStatus())
 	{
@@ -623,7 +623,7 @@ static void UpdateSettingFromString(String pres, bool isDefocus, Value minVale, 
 	apply(value, isValid);
 }
 
-void OptionsView::UpdateFpsLimit(bool isDefocus)
+void VanillaOptionsView::UpdateFpsLimit(bool isDefocus)
 {
 	if (fpsLimit->GetOption().second == fpsLimitDropdownExact)
 	{
@@ -646,7 +646,7 @@ void OptionsView::UpdateFpsLimit(bool isDefocus)
 	}
 }
 
-void OptionsView::FpsLimitToInterface(SimFpsLimit limit)
+void VanillaOptionsView::FpsLimitToInterface(SimFpsLimit limit)
 {
 	if (auto *fpsLimitExplicit = std::get_if<FpsLimitExplicit>(&limit))
 	{
@@ -664,7 +664,7 @@ void OptionsView::FpsLimitToInterface(SimFpsLimit limit)
 	}
 }
 
-void OptionsView::UpdateDrawLimit(bool isDefocus)
+void VanillaOptionsView::UpdateDrawLimit(bool isDefocus)
 {
 	if (drawLimit->GetOption().second == drawLimitDropdownExact)
 	{
@@ -687,7 +687,7 @@ void OptionsView::UpdateDrawLimit(bool isDefocus)
 	}
 }
 
-void OptionsView::DrawLimitToInterface(DrawLimit limit)
+void VanillaOptionsView::DrawLimitToInterface(DrawLimit limit)
 {
 	if (auto *drawLimitExplicit = std::get_if<DrawLimitExplicit>(&limit))
 	{
@@ -705,7 +705,7 @@ void OptionsView::DrawLimitToInterface(DrawLimit limit)
 	}
 }
 
-void OptionsView::UpdateAirTemp(String temp, bool isDefocus)
+void VanillaOptionsView::UpdateAirTemp(String temp, bool isDefocus)
 {
 	UpdateSettingFromString(temp, isDefocus, MIN_TEMP, MAX_TEMP, float(R_TEMP) + 273.15f, [this](const String &temp) {
 		return format::StringToTemperature(temp, TempScale(temperatureScale->GetOption().second));
@@ -720,7 +720,7 @@ void OptionsView::UpdateAirTemp(String temp, bool isDefocus)
 	});
 }
 
-void OptionsView::UpdateEdgePressure(String pres, bool isDefocus)
+void VanillaOptionsView::UpdateEdgePressure(String pres, bool isDefocus)
 {
 	UpdateSettingFromString(pres, isDefocus, MIN_PRESSURE, MAX_PRESSURE, 0.f, [](const String &pres) {
 		return pres.ToNumber<float>();
@@ -735,7 +735,7 @@ void OptionsView::UpdateEdgePressure(String pres, bool isDefocus)
 	});
 }
 
-void OptionsView::UpdateVorticityCoeff(String vort, bool isDefocus)
+void VanillaOptionsView::UpdateVorticityCoeff(String vort, bool isDefocus)
 {
 	UpdateSettingFromString(vort, isDefocus, 0.f, 1.f, 0.1f, [](const String &vort) {
 		return vort.ToNumber<float>();

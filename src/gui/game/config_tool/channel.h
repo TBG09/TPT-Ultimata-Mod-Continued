@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -102,9 +102,7 @@ ConfigChannelWindow::ConfigChannelWindow(ConfigTool * tool_, Simulation * sim_, 
 
 			// Floodfill if portal
 			if (TYP(sim->pmap[pos.Y][pos.X]) == PT_PRTI || TYP(sim->pmap[pos.Y][pos.X]) == PT_PRTO) {
-				PropertyValue value;
-				value.Float = new_temp;
-				sim->flood_prop(pos.X, pos.Y, offsetof(Particle, temp), value, StructProperty::Float);
+				sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TEMP, new_temp });
 			}
         }
 
@@ -126,6 +124,6 @@ void ConfigChannelWindow::DoDraw() {
 
 void ConfigChannelWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }

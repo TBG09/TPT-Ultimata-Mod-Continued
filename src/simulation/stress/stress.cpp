@@ -1,5 +1,7 @@
+#include "SimulationConfig.h"
 #include "stress.h"
 #include "simulation/Simulation.h"
+#include "simulation/SimulationData.h"
 #include "simulation/ElementCommon.h"
 #include <cmath>
 #include <iostream>
@@ -31,7 +33,7 @@ void StressField::ComputeStress(int x, int y) {
 
     // Stress from gravity and newtonian gravity
     // TODO precompute effective weights or something from broken and shit
-    sim->GetGravityField(x, y, sim->elements[TYP(r)].Weight / 10.0f, sim->elements[TYP(r)].Weight / 10.0f, fx, fy);
+    sim->GetGravityField(x, y, SimulationData::CRef().elements[TYP(r)].Weight / 10.0f, SimulationData::CRef().elements[TYP(r)].Weight / 10.0f, fx, fy);
 
     // Stress from stasis field
     fx += (sim->stasis->vx[y / STASIS_CELL][x / STASIS_CELL] - sim->parts[ID(r)].vx) * sim->stasis->strength[y / STASIS_CELL][x / STASIS_CELL];
@@ -54,7 +56,7 @@ void StressField::ComputeStress(int x, int y) {
     int compression_particles = 1;
     int tension_particles = 0;
     int total_particles = 1;
-    bool has_tension = sim->elements[TYP(r)].Properties & TYPE_SOLID;
+    bool has_tension = SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID;
 
     // The 3 pixels roughly in the direction of the force
     int nox1 = isign((float)round(cos(force_angle))), noy1 = isign((float)round(sin(force_angle)));

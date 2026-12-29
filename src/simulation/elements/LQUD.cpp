@@ -52,26 +52,26 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	if (parts[i].ctype) {
 		// Pressure transitions override temperature
-		if (sim->elements[parts[i].ctype].HighPressureTransition == PT_LQUD &&
-			sim->pv[y / CELL][x / CELL] > sim->elements[parts[i].ctype].HighPressure &&
-			sim->elements[parts[i].ctype].HighPressure != IPH) {}
-		else if (sim->elements[parts[i].ctype].LowPressureTransition == PT_LQUD &&
-			sim->pv[y / CELL][x / CELL] > sim->elements[parts[i].ctype].LowPressure &&
-			sim->elements[parts[i].ctype].LowPressure != IPL) {}
+		if (SimulationData::CRef().elements[parts[i].ctype].HighPressureTransition == PT_LQUD &&
+			sim->pv[y / CELL][x / CELL] > SimulationData::CRef().elements[parts[i].ctype].HighPressure &&
+			SimulationData::CRef().elements[parts[i].ctype].HighPressure != IPH) {}
+		else if (SimulationData::CRef().elements[parts[i].ctype].LowPressureTransition == PT_LQUD &&
+			sim->pv[y / CELL][x / CELL] > SimulationData::CRef().elements[parts[i].ctype].LowPressure &&
+			SimulationData::CRef().elements[parts[i].ctype].LowPressure != IPL) {}
 
-		else if (parts[i].temp > sim->elements[parts[i].ctype].BoilingPoint &&
-				sim->elements[parts[i].ctype].BoilingPoint > 0) {
+		else if (parts[i].temp > SimulationData::CRef().elements[parts[i].ctype].BoilingPoint &&
+				SimulationData::CRef().elements[parts[i].ctype].BoilingPoint > 0) {
 			sim->part_change_type(i, x, y, parts[i].ctype);
 			parts[i].ctype = 0;
 			return 1;
 		}
-		else if (parts[i].temp < sim->elements[parts[i].ctype].MeltingPoint) {
+		else if (parts[i].temp < SimulationData::CRef().elements[parts[i].ctype].MeltingPoint) {
 			sim->part_change_type(i, x, y, PT_ICEI);
 			return 1;
 		}
 
-		if (sim->elements[parts[i].ctype].Update)
-			return sim->elements[parts[i].ctype].Update(sim, i, x, y, surround_space, nt, parts, pmap);
+		if (SimulationData::CRef().elements[parts[i].ctype].Update)
+			return SimulationData::CRef().elements[parts[i].ctype].Update(sim, i, x, y, surround_space, nt, parts, pmap);
 	}
 	return 0;
 }
@@ -80,12 +80,12 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*pixel_mode |= PMODE_BLUR;
 	
 	if (cpart->ctype > 0 && cpart->ctype < PT_NUM) {
-		*colr = PIXR(ren->sim->elements[cpart->ctype].Colour);
-		*colg = PIXG(ren->sim->elements[cpart->ctype].Colour);
-		*colb = PIXB(ren->sim->elements[cpart->ctype].Colour);
+		*colr = SimulationData::CRef().elements[cpart->ctype].Colour.Red;
+		*colg = SimulationData::CRef().elements[cpart->ctype].Colour.Green;
+		*colb = SimulationData::CRef().elements[cpart->ctype].Colour.Blue;
 
-		if (ren->sim->elements[cpart->ctype].LiquidGraphics)
-			return ren->sim->elements[cpart->ctype].LiquidGraphics(ren, cpart, nx, ny, pixel_mode,
+		if (SimulationData::CRef().elements[cpart->ctype].LiquidGraphics)
+			return SimulationData::CRef().elements[cpart->ctype].LiquidGraphics(gfctx, cpart, nx, ny, pixel_mode,
 				cola, colr, colg, colb, firea, firer, fireg, fireb);
 	}
 	return 0;

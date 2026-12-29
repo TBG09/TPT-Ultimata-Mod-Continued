@@ -63,7 +63,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * tmp  - neutrons left
 	 * tmp2 - Glow?
 	 */
-	bool decay_this_frame = RNG::Ref().chance(1, 30000);
+	bool decay_this_frame = sim->rng.chance(1, 30000);
 
 	for (int rx = -1; rx <= 1; rx++)
 	for (int ry = -1; ry <= 1; ry++)
@@ -134,5 +134,5 @@ static int liquid_graphics(GRAPHICS_FUNC_ARGS) {
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
-	sim->parts[i].tmp2 = RNG::Ref().chance(1, 2);
+	sim->parts[i].tmp2 = sim->rng.chance(1, 2);
 }

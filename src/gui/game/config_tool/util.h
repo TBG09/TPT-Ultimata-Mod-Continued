@@ -10,6 +10,7 @@
 #include "simulation/ElementCommon.h"
 
 const int FONT_H = 10; // TODO: what was this
+constexpr unsigned int FIELD_TEMP = 7;
 
 // Collection of util for config tool
 /* Pre aligned elements:
@@ -84,7 +85,7 @@ const int FONT_H = 10; // TODO: what was this
             input->SetTextColour(ui::Colour(255, 100, 0)); } \
     }});
 #define ELEMENT_INPUT(input, val) input->SetActionCallback({ [this] { \
-        int v = sim->GetParticleType(input->GetText().ToUtf8()); \
+        int v = SimulationData::CRef().GetParticleType(input->GetText().ToUtf8()); \
         if (v != -1) { val = v; } \
         else { v = input->GetText().ToNumber<int>(true); } \
         if (v > 0 && v < PT_NUM) { \

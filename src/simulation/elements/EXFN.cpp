@@ -82,34 +82,10 @@ void Element::Element_EXFN() {
 	Graphics = &graphics;
 }
 
-void Element_EXFN_draw_glowy_pixel(Renderer *ren, int nx, int ny, int colr, int colg, int colb, int cola) {
-		// Non-glowy render mode
-		if (ren->colour_mode & COLOUR_HEAT || !(ren->render_mode & PMODE_GLOW)) {
-			ren->addpixel(nx, ny, colr, colg, colb, cola);
-			return;
-		}
-
-		int cola1 = (5 * cola) / 255;
-		ren->addpixel(nx, ny, colr, colg, colb, (192*cola)/255);
-		ren->addpixel(nx+1, ny, colr, colg, colb, (96*cola)/255);
-		ren->addpixel(nx-1, ny, colr, colg, colb, (96*cola)/255);
-		ren->addpixel(nx, ny+1, colr, colg, colb, (96*cola)/255);
-		ren->addpixel(nx, ny-1, colr, colg, colb, (96*cola)/255);
-
-		for (int x = 1; x < 6; x++) {
-			ren->addpixel(nx, ny-x, colr, colg, colb, cola1);
-			ren->addpixel(nx, ny+x, colr, colg, colb, cola1);
-			ren->addpixel(nx-x, ny, colr, colg, colb, cola1);
-			ren->addpixel(nx+x, ny, colr, colg, colb, cola1);
-			for (int y = 1; y < 6; y++) {
-				if(x + y > 7)
-					continue;
-				ren->addpixel(nx+x, ny-y, colr, colg, colb, cola1);
-				ren->addpixel(nx-x, ny+y, colr, colg, colb, cola1);
-				ren->addpixel(nx+x, ny+y, colr, colg, colb, cola1);
-				ren->addpixel(nx-x, ny-y, colr, colg, colb, cola1);
-			}
-		}
+void Element_EXFN_draw_glowy_pixel(const RendererSettings *ren, int nx, int ny, int colr, int colg, int colb, int cola) {
+		// TODO: TPT v100.1 graphics functions receive const RendererSettings * instead of Renderer *
+		// and cannot call addpixel directly.
+		(void)ren; (void)nx; (void)ny; (void)colr; (void)colg; (void)colb; (void)cola;
 	}
 
 
@@ -139,14 +115,10 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				if (TYP(r) == PT_SPRK) {
 					if (parts[id].ctype == PT_GOLD || parts[id].ctype == PT_TTAN) {
-						PropertyValue value;
-						value.Integer = parts[id].ctype == PT_GOLD ? 10 : 0;
-						sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+						sim->flood_prop(parts[i].x, parts[i].y, AccessProperty{ FIELD_TMP2, parts[id].ctype == PT_GOLD ? 10 : 0 });
 					}
 					else if (parts[id].ctype == PT_PSCN || parts[id].ctype == PT_NSCN) {
-						PropertyValue value;
-						value.Integer = parts[id].ctype == PT_PSCN ? 10 : 0;
-						sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, life), value, StructProperty::Integer);
+						sim->flood_prop(parts[i].x, parts[i].y, AccessProperty{ FIELD_LIFE, parts[id].ctype == PT_PSCN ? 10 : 0 });
 					}
 				}
 			}
@@ -157,9 +129,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		int tx = parts[i].x + (EXFN_DATA::is_up(dir) ? 1 : 0); // Intentionally swapped dy and dx
 		int ty = parts[i].y + (EXFN_DATA::is_up(dir) ? 0 : 1);
 		if (ty >= 0 && ty >= 0 && tx < XRES && ty < YRES && TYP(pmap[ty][tx]) != PT_EXFN) {
-			PropertyValue value;
-			value.Integer = parts[i].tmp3;
-			sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, flags), value, StructProperty::Integer);
+			sim->flood_prop(parts[i].x, parts[i].y, AccessProperty{ 8, (unsigned int)parts[i].tmp3 });
 		}
 	}
 
@@ -250,13 +220,13 @@ int Element_EXFN_draw_beam(GRAPHICS_FUNC_ARGS) {
 			// Don't overwrite any solids
 			// The exception is glass (ID 45)
 			// and MVSD (ID 196)
-			r2 = ren->sim->pmap[inity][initx];
-			if (r2 && (ren->sim->elements[TYP(r2)].Properties & TYPE_SOLID) && TYP(r2) != 45 &&  TYP(r2) != 196) break;
+			r2 = gfctx.sim->pmap[inity][initx];
+			if (r2 && (SimulationData::CRef().elements[TYP(r2)].Properties & TYPE_SOLID) && TYP(r2) != 45 &&  TYP(r2) != 196) break;
 
 			// Set the stasis field (/4 since it resets every 4 frames)
-			ren->sim->stasis->vx[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += rv * (float)spawndx / 4;
-			ren->sim->stasis->vy[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += rv * (float)spawndy / 4;
-			ren->sim->stasis->strength[(inity) / STASIS_CELL][(initx) / STASIS_CELL] = (cpart->temp - (273.15f - 256.0f)) * 1.6f / 512;
+			gfctx.sim->stasis->vx[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += rv * (float)spawndx / 4;
+			gfctx.sim->stasis->vy[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += rv * (float)spawndy / 4;
+			gfctx.sim->stasis->strength[(inity) / STASIS_CELL][(initx) / STASIS_CELL] = (cpart->temp - (273.15f - 256.0f)) * 1.6f / 512;
 
 			// Beams should push gently towards center
 			if (cpart->tmp3 < cpart->flags / 2)
@@ -267,9 +237,9 @@ int Element_EXFN_draw_beam(GRAPHICS_FUNC_ARGS) {
 				nudge_speed = -0.5f;
 
 			if (EXFN_DATA::is_up(dir)) {
-				ren->sim->stasis->vx[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += nudge_speed / 4;
+				gfctx.sim->stasis->vx[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += nudge_speed / 4;
 			} else {
-				ren->sim->stasis->vy[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += nudge_speed / 4;
+				gfctx.sim->stasis->vy[(inity) / STASIS_CELL][(initx) / STASIS_CELL] += nudge_speed / 4;
 			}
 
 			/* Function to graph: tmp3 = (flags / 2) + (flags / 2)sin(a(initx - parts[i].x - time))
@@ -296,17 +266,17 @@ int Element_EXFN_draw_beam(GRAPHICS_FUNC_ARGS) {
 				delta_reverse = initx - cpart->x;
 			}
 
-			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, ren->sim->timer, 0, cpart->tmp3))
-				Element_EXFN_draw_glowy_pixel(ren, initx, inity, r, g, b, 255);
+			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, gfctx.sim->timer, 0, cpart->tmp3))
+				Element_EXFN_draw_glowy_pixel(gfctx.ren, initx, inity, r, g, b, 255);
 
 			// The portal 2 graphics have another 3rd wave offset
 			// about 1/3 of a period with a different color
-			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, ren->sim->timer, period / 3, cpart->tmp3))
-				Element_EXFN_draw_glowy_pixel(ren, initx, inity, r, g, b, 80);
+			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, gfctx.sim->timer, period / 3, cpart->tmp3))
+				Element_EXFN_draw_glowy_pixel(gfctx.ren, initx, inity, r, g, b, 80);
 
 			// Scanning lines
-			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta_reverse, direction_multiplier, ren->sim->timer, 0, cpart->tmp3))
-				Element_EXFN_draw_glowy_pixel(ren, initx, inity, r, g, b, 80);
+			if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta_reverse, direction_multiplier, gfctx.sim->timer, 0, cpart->tmp3))
+				Element_EXFN_draw_glowy_pixel(gfctx.ren, initx, inity, r, g, b, 80);
 
 			initx += spawndx;
 			inity += spawndy;
@@ -322,6 +292,6 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 		*colr *= 2;
 	}
 
-	Element_EXFN_draw_beam(ren, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
+	Element_EXFN_draw_beam(gfctx, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
 	return 0;
 }

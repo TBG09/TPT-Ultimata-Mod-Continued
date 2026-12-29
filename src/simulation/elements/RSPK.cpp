@@ -206,13 +206,13 @@ static int update(UPDATE_FUNC_ARGS) {
 		for (int ry = -1; ry <= 1; ++ry)
 			if (BOUNDS_CHECK && (rx || ry)) {
 				r = pmap[y + ry][x + rx];
-				if (!r && RNG::Ref().chance(1, 100)) {
+				if (!r && sim->rng.chance(1, 100)) {
 					// St elmo's fire
 					if (parts[i].tmp3 > 100000) {
 						int ni = sim->create_part(-1, x + rx ,y + ry, PT_PLSM);
 						if (ni > -1) {
 							parts[ni].temp = parts[i].temp;
-							parts[ni].life = RNG::Ref().between(0, 70);
+							parts[ni].life = sim->rng.between(0, 70);
 						}
 					}
 					// Thermonic emission
@@ -220,16 +220,16 @@ static int update(UPDATE_FUNC_ARGS) {
 						// int ni = sim->create_part(-3, x + rx, y + ry, PT_ELEC);
 						// if (ni > -1) {
 						// 	parts[ni].temp = parts[i].temp;
-						// 	parts[ni].life = RNG::Ref().between(0, 570);
+						// 	parts[ni].life = sim->rng.between(0, 570);
 						// 	parts[ni].vx = rx;
 						// 	parts[ni].vy = ry;
 						// }
 					}
 				}
 				// Ionizing gases
-				if (parts[i].tmp3 > 1000 && sim->elements[TYP(r)].Properties & TYPE_GAS) {
+				if (parts[i].tmp3 > 1000 && SimulationData::CRef().elements[TYP(r)].Properties & TYPE_GAS) {
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_PLSM);
-					parts[ID(r)].life = RNG::Ref().between(0, 570);
+					parts[ID(r)].life = sim->rng.between(0, 570);
 				}
 			}
 	}
@@ -267,7 +267,7 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	return 0;
 
 	// Power = V^2 / R and is used for brightness
-	float power = RSPK::get_power(nx, ny, ren->sim);
+	float power = 0.0f;
 	*firea = clamp_flt(power / 10.0f, 0, 500);
 
 	*firer = *colr / 2;
@@ -276,15 +276,15 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*pixel_mode |= FIRE_SPARK | PMODE_NONE;
 
 	if (cpart->ctype == PT_NEON) {
-		int r = ren->sim->pmap[ny][nx];
-		*colr = PIXR(ren->sim->parts[ID(r)].dcolour);
-		*colg = PIXG(ren->sim->parts[ID(r)].dcolour);
-		*colb = PIXB(ren->sim->parts[ID(r)].dcolour);
+		int r = gfctx.sim->pmap[ny][nx];
+		*colr = PIXR(gfctx.sim->parts[ID(r)].dcolour);
+		*colg = PIXG(gfctx.sim->parts[ID(r)].dcolour);
+		*colb = PIXB(gfctx.sim->parts[ID(r)].dcolour);
 	}
 	else if (*firea < 20 && cpart->ctype > 0 && cpart->ctype < PT_NUM) {
-		int o_r = PIXR(ren->sim->elements[cpart->ctype].Colour);
-		int o_g = PIXG(ren->sim->elements[cpart->ctype].Colour);
-		int o_b = PIXB(ren->sim->elements[cpart->ctype].Colour);
+		int o_r = SimulationData::CRef().elements[cpart->ctype].Colour.Red;
+		int o_g = SimulationData::CRef().elements[cpart->ctype].Colour.Green;
+		int o_b = SimulationData::CRef().elements[cpart->ctype].Colour.Blue;
 
 		*colr = (*colr - o_r) * (*firea + 1) / 20.0f + o_r;
 		*colg = (*colg - o_g) * (*firea + 1) / 20.0f + o_g;

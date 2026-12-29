@@ -60,7 +60,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			// Put out fires
 			if (TYP(r) == PT_FIRE || TYP(r) == PT_PLSM || TYP(r) == PT_DFLM){
 				sim->kill_part(ID(r));
-				if (RNG::Ref().gen() % 100 == 0) {
+				if (sim->rng.gen() % 100 == 0) {
 					sim->kill_part(i);
 					return 0;
 				}
@@ -76,32 +76,32 @@ static int update(UPDATE_FUNC_ARGS) {
 		
 	// FREZ fusion. Occurs at high pressures
 	if (parts[i].temp < 100.0f && sim->pv[y / CELL][x / CELL] > 200.0f) {
-		if (!(RNG::Ref().gen() % 5)) {
+		if (!(sim->rng.gen() % 5)) {
 			int j;
 			float temp = parts[i].temp;
 			sim->create_part(i, x, y, PT_PLSM);
 			parts[i].tmp = 0x1;
 
-			j = sim->create_part(-3, x + RNG::Ref().gen() % 3 - 1, y + RNG::Ref().gen() % 3 - 1, PT_NEUT);
+			j = sim->create_part(-3, x + sim->rng.gen() % 3 - 1, y + sim->rng.gen() % 3 - 1, PT_NEUT);
 			if (j>-1)
 				parts[j].temp = temp;
-			if (!(RNG::Ref().gen() % 10)) {
-				j = sim->create_part(-3, x + RNG::Ref().gen() % 3 - 1, y + RNG::Ref().gen() % 3 - 1, PT_ELEC);
+			if (!(sim->rng.gen() % 10)) {
+				j = sim->create_part(-3, x + sim->rng.gen() % 3 - 1, y + sim->rng.gen() % 3 - 1, PT_ELEC);
 				if (j>-1)
 					parts[j].temp = temp;
 			}
-			j = sim->create_part(-3, x + RNG::Ref().gen() % 3 - 1, y + RNG::Ref().gen() % 3 - 1, PT_PHOT);
+			j = sim->create_part(-3, x + sim->rng.gen() % 3 - 1, y + sim->rng.gen() % 3 - 1, PT_PHOT);
 			if (j>-1) {
 				parts[j].ctype = 0x7C0000;
 				parts[j].temp = temp;
 				parts[j].tmp = 0x1;
 			}
-			j = sim->create_part(-3, x + RNG::Ref().gen() % 3 - 1, y + RNG::Ref().gen() % 3 - 1, PT_PLSM);
+			j = sim->create_part(-3, x + sim->rng.gen() % 3 - 1, y + sim->rng.gen() % 3 - 1, PT_PLSM);
 			if (j>-1) {
 				parts[j].temp = temp;
 				parts[j].tmp |= 4;
 			}
-			parts[i].temp = temp + 750 + RNG::Ref().gen() % 500;
+			parts[i].temp = temp + 750 + sim->rng.gen() % 500;
 			sim->pv[y / CELL][x / CELL] += 30;
 		}
 	}

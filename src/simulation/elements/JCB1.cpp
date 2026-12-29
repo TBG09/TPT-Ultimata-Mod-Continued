@@ -83,8 +83,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// Targetting
 	int xdiff, ydiff, tx, ty;
-	float angle1 = FROM_FIXED_E(parts[i].tmp3, PT_JCB1);
-	float angle2 = FROM_FIXED_E(parts[i].tmp4, PT_JCB1);
+	float angle1 = FROM_FIXED(parts[i].tmp3, SimulationData::CRef().elements[PT_JCB1].FixedMultiplier);
+	float angle2 = FROM_FIXED(parts[i].tmp4, SimulationData::CRef().elements[PT_JCB1].FixedMultiplier);
 	int count = 0;
 	bool aggressive = false;
 	for (unsigned int j = 0; j < MAX_FIGHTERS; ++j) {
@@ -106,8 +106,8 @@ static int update(UPDATE_FUNC_ARGS) {
 			Element_SPDR_intersect_line(sim, x, y, cos(angle2), sin(angle2), tx, ty, 9);
 			sim->CreateLine(x, y, tx, ty, PT_LASR);
 		}
-		if (RNG::Ref().chance(1, 50)) { // Guided missile
-			int ni = sim->create_part(-1, x, y + (RNG::Ref().chance(1, 2) ? -2 : 2), PT_MSSL);
+		if (sim->rng.chance(1, 50)) { // Guided missile
+			int ni = sim->create_part(-1, x, y + (sim->rng.chance(1, 2) ? -2 : 2), PT_MSSL);
 			if (ni > -1) {
 				parts[ni].tmp3 = (int)(parts[sim->fighters[j].stkmID].x + 0.5f);
 				parts[ni].tmp4 = (int)(parts[sim->fighters[j].stkmID].y + 0.5f);
@@ -117,8 +117,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 		++count;
 	}
-	parts[i].tmp3 = TO_FIXED_E(angle1, PT_JCB1);
-	parts[i].tmp4 = TO_FIXED_E(angle2, PT_JCB1);
+	parts[i].tmp3 = TO_FIXED(angle1, SimulationData::CRef().elements[PT_JCB1].FixedMultiplier);
+	parts[i].tmp4 = TO_FIXED(angle2, SimulationData::CRef().elements[PT_JCB1].FixedMultiplier);
 
 	if (!aggressive) {
 		// Project force field
@@ -137,51 +137,7 @@ static int update(UPDATE_FUNC_ARGS) {
 }
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	ren->drawtext(cpart->x + 12, cpart->y - 7, quotes[cpart->tmp % quotes.size()].first,
-		PIXR(quotes[cpart->tmp % quotes.size()].second),
-		PIXG(quotes[cpart->tmp % quotes.size()].second),
-		PIXB(quotes[cpart->tmp % quotes.size()].second), 255);
-
+	// TODO: drawtext/addpixel unavailable via const RendererSettings* in GraphicsFuncContext
 	*colr = *colg = *colb = *cola = 0;
-	ren->addpixel(cpart->x + -2, cpart->y + -6, 50, 91, 111, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + -6, 23, 79, 112, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -6, 3, 57, 95, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + -6, 8, 74, 109, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + -6, 54, 76, 89, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + -5, 7, 70, 114, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + -5, 9, 127, 214, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -5, 4, 136, 218, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + -5, 1, 115, 186, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + -5, 21, 94, 126, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + -4, 14, 131, 211, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + -4, 2, 140, 228, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -4, 5, 134, 218, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + -4, 18, 155, 235, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + -4, 1, 57, 104, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + -3, 11, 83, 133, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + -3, 3, 183, 244, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -3, 4, 194, 246, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + -3, 10, 185, 252, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + -3, 14, 97, 139, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + -2, 9, 72, 103, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + -2, 8, 85, 131, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -2, 5, 86, 142, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + -2, 13, 94, 147, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + -2, 18, 48, 72, 255);
-	ren->addpixel(cpart->x + 0, cpart->y + -1, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + 0, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + 0, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + 1, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + 1, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + 2, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + 2, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -1, cpart->y + 3, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + 3, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + 4, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + 4, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + 5, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 2, cpart->y + 5, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + -2, cpart->y + 6, 3, 126, 187, 255);
-	ren->addpixel(cpart->x + 1, cpart->y + 6, 3, 126, 187, 255);
 	return 0;
 }

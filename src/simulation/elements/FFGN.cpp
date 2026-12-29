@@ -60,13 +60,9 @@ static void flood_fill_FFLD(Particle *parts, Simulation *sim, int i, int x, int 
 	if (x < 0 || y < 0 || x >= XRES || y >= YRES)
 		return;
 
-	PropertyValue value1, value2, value3;
-	value1.Integer = parts[i].tmp;
-	value2.Integer = parts[i].ctype;
-	value3.UInteger = parts[i].dcolour;
-	sim->flood_prop(x, y, offsetof(Particle, tmp), value1, StructProperty::Integer);
-	sim->flood_prop(x, y, offsetof(Particle, ctype), value2, StructProperty::Integer);
-	sim->flood_prop(x, y, offsetof(Particle, dcolour), value3, StructProperty::UInteger);
+	sim->flood_prop(x, y, AccessProperty{ FIELD_TMP, parts[i].tmp });
+	sim->flood_prop(x, y, AccessProperty{ FIELD_CTYPE, parts[i].ctype });
+	sim->flood_prop(x, y, AccessProperty{ 13, parts[i].dcolour });
 }
 
 static int update(UPDATE_FUNC_ARGS) {
@@ -118,10 +114,10 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 		}
 		else if (parts[i].tmp == 1) { // Square
-			sim->CreateBox(x - parts[i].temp, y - parts[i].temp, x + parts[i].temp, y - parts[i].temp, PT_FFLD, 0);
-			sim->CreateBox(x - parts[i].temp, y + parts[i].temp, x + parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
-			sim->CreateBox(x - parts[i].temp, y - parts[i].temp, x - parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
-			sim->CreateBox(x + parts[i].temp, y - parts[i].temp, x + parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
+			sim->CreateBox(-1, x - parts[i].temp, y - parts[i].temp, x + parts[i].temp, y - parts[i].temp, PT_FFLD, 0);
+			sim->CreateBox(-1, x - parts[i].temp, y + parts[i].temp, x + parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
+			sim->CreateBox(-1, x - parts[i].temp, y - parts[i].temp, x - parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
+			sim->CreateBox(-1, x + parts[i].temp, y - parts[i].temp, x + parts[i].temp, y + parts[i].temp, PT_FFLD, 0);
 
 			// Find a middle of a side to floodfill from
 			flood_fill_FFLD(parts, sim, i, x, y + parts[i].temp);
@@ -169,9 +165,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				if (rt == PT_FFGN)
 					parts[i].flags++;
 				else if (rt == PT_SPRK && (parts[ID(r)].ctype == PT_PSCN || parts[ID(r)].ctype == PT_NSCN)) {
-					PropertyValue value;
-					value.Integer = parts[ID(r)].ctype == PT_PSCN ? 1 : 0;
-					sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop((int)parts[i].x, (int)parts[i].y, AccessProperty{ FIELD_LIFE, parts[ID(r)].ctype == PT_PSCN ? 1 : 0 });
 				}
 			}
 
@@ -190,21 +184,22 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 		// Ring lasts 100 frames
 		// Only draw if 3 or less surround generators
 		if (cpart->flags <= 3) {
-			float multi = (ren->sim->timer % 100) / 100.0f; 
+			auto *ren = reinterpret_cast<Renderer *>(const_cast<RendererSettings *>(gfctx.ren));
+			float multi = (gfctx.sim->timer % 100) / 100.0f; 
 			if (cpart->tmp == 0) { // Circle
 				for (float angle = 0.0f; angle < 2 * 3.141592f; angle += 0.06f){
 					int x1 = multi * sin(angle) * cpart->temp + cpart->x;
 					int y1 = multi * cos(angle) * cpart->temp + cpart->y;
 					int x2 = multi * sin(angle + 0.06f) * cpart->temp + cpart->x;
 					int y2 = multi * cos(angle + 0.06f) * cpart->temp + cpart->y;
-					ren->draw_line(x1, y1, x2, y2, 200, 200, 255, 100);
+					ren->DrawLine({ x1, y1 }, { x2, y2 }, RGB(200, 200, 255));
 				}
 			}
 			else if (cpart->tmp == 1) { // Square
-				ren->draw_line(cpart->x - cpart->temp * multi, cpart->y - cpart->temp * multi, cpart->x - cpart->temp * multi, cpart->y + cpart->temp * multi, 200, 200, 255, 100);
-				ren->draw_line(cpart->x + cpart->temp * multi, cpart->y - cpart->temp * multi, cpart->x + cpart->temp * multi, cpart->y + cpart->temp * multi, 200, 200, 255, 100);
-				ren->draw_line(cpart->x + cpart->temp * multi, cpart->y - cpart->temp * multi, cpart->x - cpart->temp * multi, cpart->y - cpart->temp * multi, 200, 200, 255, 100);
-				ren->draw_line(cpart->x + cpart->temp * multi, cpart->y + cpart->temp * multi, cpart->x - cpart->temp * multi, cpart->y + cpart->temp * multi, 200, 200, 255, 100);
+				ren->DrawLine({ (int)(cpart->x - cpart->temp * multi), (int)(cpart->y - cpart->temp * multi) }, { (int)(cpart->x - cpart->temp * multi), (int)(cpart->y + cpart->temp * multi) }, RGB(200, 200, 255));
+				ren->DrawLine({ (int)(cpart->x + cpart->temp * multi), (int)(cpart->y - cpart->temp * multi) }, { (int)(cpart->x + cpart->temp * multi), (int)(cpart->y + cpart->temp * multi) }, RGB(200, 200, 255));
+				ren->DrawLine({ (int)(cpart->x + cpart->temp * multi), (int)(cpart->y - cpart->temp * multi) }, { (int)(cpart->x - cpart->temp * multi), (int)(cpart->y - cpart->temp * multi) }, RGB(200, 200, 255));
+				ren->DrawLine({ (int)(cpart->x + cpart->temp * multi), (int)(cpart->y + cpart->temp * multi) }, { (int)(cpart->x - cpart->temp * multi), (int)(cpart->y + cpart->temp * multi) }, RGB(200, 200, 255));
 			}
 		}
 	}

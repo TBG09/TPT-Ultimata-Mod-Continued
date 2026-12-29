@@ -88,9 +88,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 		if (false) {
 			explode:;
-			PropertyValue value;
-			value.Integer = 1;
-			sim->flood_prop(x, y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+			sim->flood_prop(x, y, AccessProperty{ FIELD_TMP2, 1 });
 		}
 	}
 
@@ -99,24 +97,24 @@ static int update(UPDATE_FUNC_ARGS) {
 			sim->part_change_type(i, x, y, PT_SMKE);
 			sim->pv[y / CELL][x / CELL] += 0.05f;
 			parts[i].temp += 15.0f;
-			parts[i].life = RNG::Ref().between(10, 100);
+			parts[i].life = sim->rng.between(10, 100);
 		}
 		else if (parts[i].tmp3 < 10) { // Bigger capacitor, explode into BRMT and steam
-			sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_BRMT : PT_WTRV);
+			sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_BRMT : PT_WTRV);
 			sim->pv[y / CELL][x / CELL] += 0.5f;
 			parts[i].temp += 100.0f;
 		}
 		else if (parts[i].tmp3 < 100) { // Really big capacitor... it's going kaboom
-			sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_FIRE : PT_BRMT);
+			sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_FIRE : PT_BRMT);
 			sim->pv[y / CELL][x / CELL] += 1.5f;
 			parts[i].temp += 1000.0f;
-			parts[i].life = RNG::Ref().between(100, 300);
+			parts[i].life = sim->rng.between(100, 300);
 		}
 		else { // Your capacitance value is way too large
 			sim->part_change_type(i, x, y, PT_EXOT);
 			sim->pv[y / CELL][x / CELL] += 5.0f;
 			parts[i].temp += 5000.0f;
-			parts[i].life = RNG::Ref().between(100, 300);
+			parts[i].life = sim->rng.between(100, 300);
 		}
 		return 0;
 	}

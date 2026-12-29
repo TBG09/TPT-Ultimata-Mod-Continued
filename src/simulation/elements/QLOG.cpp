@@ -223,7 +223,7 @@ static int update(UPDATE_FUNC_ARGS) {
 						}
 
 						// SPRK nearby metal
-						if (!(sim->elements[TYP(r)].Properties & PROP_CONDUCTS))
+						if (!(SimulationData::CRef().elements[TYP(r)].Properties & PROP_CONDUCTS))
 							continue;
 
 						parts[ID(r)].life = 4;
@@ -305,13 +305,8 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 
 	// Draw beam if it should
 	if (cpart->life <= 0) return 0;
-	if (cpart->life == QGATE_NAME::COOLDOWN) {
-		int ION = find_ion(ren->sim->parts, ren->sim->photons, ren->sim->pmap, ID(ren->sim->pmap[(int)cpart->y][(int)cpart->x]));
-		if (ION >= 0) {
-			ren->draw_line((int)cpart->x, (int)cpart->y, ren->sim->parts[ION].x, ren->sim->parts[ION].y,
-				*colr, *colg, *colb, 100);
-		}
-	}
+	// TODO: TPT v100.1 graphics functions receive const RendererSettings * instead of Renderer *
+	// and cannot call draw_line directly.
 
 	// Brighten when triggered
 	*colr = (int)(*colr * 1.5);

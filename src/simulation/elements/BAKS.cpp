@@ -46,7 +46,7 @@ void Element::Element_BAKS() {
 static int update(UPDATE_FUNC_ARGS) {
 	// Decompose
 	if (parts[i].temp > 80.0f + 273.15f) {
-		if (RNG::Ref().chance(1, 2))
+		if (sim->rng.chance(1, 2))
 			sim->part_change_type(i, x, y, PT_CO2);
 		else
 			sim->part_change_type(i, x, y, PT_WATR);
@@ -64,7 +64,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (rt == PT_FIRE || rt == PT_PLSM)
 				sim->kill_part(ID(r));
 			else if (rt == PT_ACID || rt == PT_CAUS) {
-				if (RNG::Ref().chance(1, 100)) {
+				if (sim->rng.chance(1, 100)) {
 					sim->part_change_type(i, x, y, PT_CO2);
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_CO2);
 					return 1;
@@ -75,7 +75,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 			else {
 				// Clear dcolor
-				if (RNG::Ref().chance(1, 5000))
+				if (sim->rng.chance(1, 5000))
 					parts[ID(r)].dcolour = 0;
 			}
 		}

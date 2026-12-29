@@ -60,7 +60,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 */
 
 	// Rain
-	if (RNG::Ref().chance(1, 1500)) {
+	if (sim->rng.chance(1, 1500)) {
 		int ni = -1;
 		if (parts[i].ctype == PT_LIGH || parts[i].ctype == PT_THDR || parts[i].ctype == PT_WATR || parts[i].ctype == PT_DSTW)
 			ni = sim->create_part(-3, x, y, PT_WATR);
@@ -78,12 +78,12 @@ static int update(UPDATE_FUNC_ARGS) {
 	}
 
 	// Lightning
-	if (RNG::Ref().chance(1, 500000) && (parts[i].ctype == PT_LIGH || parts[i].ctype == PT_THDR)) {
+	if (sim->rng.chance(1, 500000) && (parts[i].ctype == PT_LIGH || parts[i].ctype == PT_THDR)) {
 		sim->create_part(-3, x, y, PT_LIGH);
 	}
 
 	// BALI (super rare!)
-	if (RNG::Ref().chance(1, 500000000) && (parts[i].ctype == PT_LIGH || parts[i].ctype == PT_THDR)) {
+	if (sim->rng.chance(1, 500000000) && (parts[i].ctype == PT_LIGH || parts[i].ctype == PT_THDR)) {
 		sim->create_part(-3, x, y, PT_BALI);
 	}
 

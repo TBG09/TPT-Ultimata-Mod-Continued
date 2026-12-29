@@ -42,6 +42,7 @@ class GameSave;
 class LoginController;
 class TagsController;
 class ConsoleController;
+class Snapshot;
 class GameController : public ClientListener, public ExplicitSingleton<GameController>
 {
 	CommandInterfacePtr commandInterface;

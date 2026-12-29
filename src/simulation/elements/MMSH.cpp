@@ -62,7 +62,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				r = pmap[y + ry][x + rx];
 				if (!r) continue;
 
-				if (sim->elements[TYP(r)].Properties & TYPE_PART || sim->elements[TYP(r)].Properties & TYPE_LIQUID) {
+				if (SimulationData::CRef().elements[TYP(r)].Properties & TYPE_PART || SimulationData::CRef().elements[TYP(r)].Properties & TYPE_LIQUID) {
 					if (rx == -isign(parts[ID(r)].vx) && ry == -isign(parts[ID(r)].vy))
 						parts[ID(r)].vx = parts[ID(r)].vy = 0;
 				}

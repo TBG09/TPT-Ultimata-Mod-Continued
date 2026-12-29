@@ -59,7 +59,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					int j = sim->create_part(-3, x + rx, y + ry, PT_FIRE);
 					if (j > -1) {
 						parts[j].temp = parts[i].temp + 500.0f;
-						parts[j].life = RNG::Ref().between(10, 200);
+						parts[j].life = sim->rng.between(10, 200);
 					}
 				}
 				continue;
@@ -70,7 +70,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (rt == PT_NEON || rt == PT_HELM || rt == PT_NBLE || rt == PT_RADN)
 				continue;
 			// Ignore indestructible elements
-			if (sim->elements[rt].Properties & PROP_INDESTRUCTIBLE)
+			if (SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE)
 				continue;
 			// Ignore clone
 			if (rt == PT_CLNE || rt == PT_BCLN || rt == PT_PBCN || rt == PT_PCLN)
@@ -84,7 +84,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				continue;
 
 			// FLRN + WATR = ACID
-			if (sim->elements[rt].Properties & PROP_WATER) {
+			if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
 				parts[i].life = 100;
 				parts[ID(r)].life = 100;
 				sim->part_change_type(i, x, y, PT_ACID);
@@ -92,17 +92,17 @@ static int update(UPDATE_FUNC_ARGS) {
 				return 1;
 			}
 
-			if (parts[i].temp < 200.0f + 273.15f && !sim->elements[rt].Flammable)
+			if (parts[i].temp < 200.0f + 273.15f && !SimulationData::CRef().elements[rt].Flammable)
 				continue;
 
 			// Burn anything else
 			parts[i].life = 10;
-			if (rt == PT_LAVA || RNG::Ref().chance(1, 500)) {
-				parts[ID(r)].life = RNG::Ref().chance(20, 200);
+			if (rt == PT_LAVA || sim->rng.chance(1, 500)) {
+				parts[ID(r)].life = sim->rng.chance(20, 200);
 				parts[ID(r)].temp += 500.0f;
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_FIRE);
 			}
-			if (RNG::Ref().chance(1, 1500)) {
+			if (sim->rng.chance(1, 1500)) {
 				sim->kill_part(i);
 				return 1;
 			}

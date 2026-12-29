@@ -64,11 +64,11 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[i].vx = parts[i].vy = 0;
 				
 				// Slowly kill BCTR
-				else if (rt == PT_BCTR && RNG::Ref().chance(1, 1000))
+				else if (rt == PT_BCTR && sim->rng.chance(1, 1000))
 					sim->kill_part(ID(r));
 
 				// "Stick" to solids and itself
-				else if (rt == PT_HONY || sim->elements[rt].Properties & TYPE_SOLID) {
+				else if (rt == PT_HONY || SimulationData::CRef().elements[rt].Properties & TYPE_SOLID) {
 					stickx += rx;
 					sticky += ry;
 				}

@@ -1,3 +1,4 @@
+#include "SimulationConfig.h"
 #include "magnetics.h"
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"

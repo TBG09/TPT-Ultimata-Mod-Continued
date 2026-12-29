@@ -75,14 +75,14 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	switch(parts[i].tmp) {
 		case 9: { // Black hole
-			sim->gravmap[(y / CELL) * (XRES / CELL) + (x / CELL)] += 0.2f;
+			sim->gravIn.mass[{ x / CELL, y / CELL }] += 0.2f;
 
 			// TODO check bounds
 			// TODO the constants like 1150 move somewhere
 			// Rotational blackholes have slightly stronger gravity at poles
 			float rotational_gravity_bonus = 0.2f * parts[i].life / 1150;
-			sim->gravmap[(y / CELL) * (XRES / CELL) + ((x - 1) / CELL)] += rotational_gravity_bonus;
-			sim->gravmap[(y / CELL) * (XRES / CELL) + ((x + 1) / CELL)] += rotational_gravity_bonus;
+			sim->gravIn.mass[{ (x - 1) / CELL, y / CELL }] += rotational_gravity_bonus;
+			sim->gravIn.mass[{ (x + 1) / CELL, y / CELL }] += rotational_gravity_bonus;
 
 			// Kill nearby particles
 			for (rx = -1; rx <= 1; ++rx)
@@ -104,13 +104,14 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Is edge check
+	int x = (int)(cpart->x + 0.5f), y = (int)(cpart->y + 0.5f);
 	int rx, ry, r;
 	bool is_edge = false;
 	for (rx = -1; rx <= 1; ++rx)
 	for (ry = -1; ry <= 1; ++ry)
 		if (BOUNDS_CHECK && (rx || ry)) {
-			r = ren->sim->pmap[(int)(cpart->y + 0.5) + ry][(int)(cpart->x + 0.5) + rx];
-			if (!r || TYP(r) != PT_STAR || ren->sim->parts[ID(r)].tmp != cpart->tmp) {
+			r = gfctx.sim->pmap[(int)(cpart->y + 0.5) + ry][(int)(cpart->x + 0.5) + rx];
+			if (!r || TYP(r) != PT_STAR || gfctx.sim->parts[ID(r)].tmp != cpart->tmp) {
 				is_edge = true;
 				goto end;
 			}
@@ -122,11 +123,11 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 			*colr = *colg = *colb = 0;
 			if (is_edge) { // Outer blackhole glows
 				*firer = 255; *fireg = 150;
-				*firea = 120 - (ren->sim->timer % 30); // Flicker
+				*firea = 120 - (gfctx.sim->timer % 30); // Flicker
 				*firea *= (float)cpart->life / 1150;
 
 				*pixel_mode |= FIRE_ADD;
-				if (ren->sim->timer % 3 == 0 && cpart->life > 500) { // Border flicker
+				if (gfctx.sim->timer % 3 == 0 && cpart->life > 500) { // Border flicker
 					*colr = 255; *colg = 150;
 					*pixel_mode |= PMODE_FLARE;
 				}

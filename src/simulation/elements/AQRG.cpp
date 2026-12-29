@@ -56,7 +56,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * tmp2:  Color timer
 	 */
 
-	if (parts[i].temp < sim->elements[PT_AQRG].LowTemperature) {
+	if (parts[i].temp < SimulationData::CRef().elements[PT_AQRG].LowTemperature) {
 		parts[i].tmp2 = 0;
 		parts[i].tmp = 1;
 		sim->part_change_type(i, x, y, parts[i].ctype ? PT_BRKN : PT_ICEI);
@@ -64,7 +64,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			parts[i].ctype = PT_AQRG;
 		return 1;
 	}
-	else if (parts[i].temp > sim->elements[PT_AQRG].HighTemperature) {
+	else if (parts[i].temp > SimulationData::CRef().elements[PT_AQRG].HighTemperature) {
 		parts[i].tmp2 = 0;
 		parts[i].tmp = 1;
 		sim->part_change_type(i, x, y, parts[i].ctype ? PT_BRKN : PT_WTRV);
@@ -92,11 +92,11 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (rt == PT_BAKS || rt == PT_SOAP || rt == PT_WATR || rt == PT_DSTW) {
 				parts[i].life--;
 				parts[i].temp += 0.5f;
-				if (RNG::Ref().chance(1, 75))
+				if (sim->rng.chance(1, 75))
 					sim->kill_part(ID(r));
 			}
 			// Random diffusion
-			else if (rt == PT_AQRG && RNG::Ref().chance(1, 10)) {
+			else if (rt == PT_AQRG && sim->rng.chance(1, 10)) {
 				if (parts[i].life > parts[ID(r)].life && parts[i].life > 10) {
 					parts[i].life--;
 					parts[ID(r)].life++;
@@ -107,7 +107,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			// Dissolve
 			else if (rt != PT_CLNE && rt != PT_PCLN && rt != PT_ACID && rt != PT_AQRG &&
 					rt != PT_CAUS && parts[i].life >= 20 && !parts[i].ctype &&
-					(RNG::Ref().chance(sim->elements[rt2].Hardness, 1000.0) || rt_is_noble_metl)) {
+					(sim->rng.chance(SimulationData::CRef().elements[rt2].Hardness, 1000.0) || rt_is_noble_metl)) {
 				if (sim->parts_avg(i, ID(r), PT_GLAS) != PT_GLAS) { // GLAS protects stuff from acid
 					float newtemp = 2.0f;
 					if (newtemp < 0)
@@ -122,16 +122,16 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 		}
 
-	if (RNG::Ref().chance(1, 30))
+	if (sim->rng.chance(1, 30))
 		parts[i].life--;
 	if (parts[i].life < 0)
 		parts[i].life = 0;
-	if (parts[i].life == 0 && RNG::Ref().chance(1, 150)) {
+	if (parts[i].life == 0 && sim->rng.chance(1, 150)) {
 		parts[i].tmp2 = 0;
 		parts[i].tmp = 1;
 		sim->part_change_type(i, x, y, parts[i].ctype ?  PT_BRKN : PT_CAUS);
 		if (parts[i].type == PT_CAUS) {
-			if (RNG::Ref().chance(1, 50))
+			if (sim->rng.chance(1, 50))
 				parts[i].life = 75; // keep CAUS alive
 			else
 				sim->part_change_type(i, x, y, parts[i].ctype ? PT_BRKN : PT_WATR);

@@ -141,11 +141,11 @@ String sign::getDisplayText(const RenderableSimulation *sim, int &x0, int &y0, i
 					}
 					else if (between_curlies == "res" || between_curlies == "resistance") {
 						formatted_text <<
-							format_value(get_effective_resistance(TYP(sim->pmap[y][x]), sim->parts, ID(sim->pmap[y][x]), sim), "ohms");
+							format_value(get_effective_resistance(TYP(sim->pmap[y][x]), const_cast<Particle *>(sim->parts.data.data()), ID(sim->pmap[y][x]), static_cast<Simulation *>(const_cast<RenderableSimulation *>(sim))), "ohms");
 					}
 					else if (between_curlies == "pow" || between_curlies == "power") {
 						if (part && part->type == PT_RSPK) {
-							double res = get_effective_resistance(TYP(sim->pmap[y][x]), sim->parts, ID(sim->pmap[y][x]), sim);
+							double res = get_effective_resistance(TYP(sim->pmap[y][x]), const_cast<Particle *>(sim->parts.data.data()), ID(sim->pmap[y][x]), static_cast<Simulation *>(const_cast<RenderableSimulation *>(sim)));
 							formatted_text << format_value(part->tmp4 * part->tmp4 * res, "W");
 						}
 						else

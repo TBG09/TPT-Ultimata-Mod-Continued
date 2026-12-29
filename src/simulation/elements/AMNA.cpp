@@ -61,7 +61,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				parts[ID(r)].temp += 1.0f;
 				return 1;
 			}
-			else if (sim->elements[rt].Properties & PROP_WATER) {
+			else if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_SOAP);
 				sim->part_change_type(i, x, y, PT_SOAP);
 				return 1;
@@ -71,8 +71,8 @@ static int update(UPDATE_FUNC_ARGS) {
 		}
 
 	// Break apart
-	if (RNG::Ref().chance(1, 250) && (parts[i].temp > 500.0f + 273.15f || sim->pv[y / CELL][x / CELL] < -15.0f)) {
-		sim->part_change_type(i, x, y, RNG::Ref().chance(1, 3) ? PT_N2 : PT_H2);
+	if (sim->rng.chance(1, 250) && (parts[i].temp > 500.0f + 273.15f || sim->pv[y / CELL][x / CELL] < -15.0f)) {
+		sim->part_change_type(i, x, y, sim->rng.chance(1, 3) ? PT_N2 : PT_H2);
 		parts[i].temp -= 15.0f;
 		return 1;
 	}

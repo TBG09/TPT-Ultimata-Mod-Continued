@@ -69,7 +69,7 @@ void Element::Element_HRSE() {
 }
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
-	if (RNG::Ref().chance(1, 2))
+	if (sim->rng.chance(1, 2))
 		sim->parts[i].tmp |= 2; // Randomize direction it's facing
 }
 
@@ -85,7 +85,7 @@ static void changeType(ELEMENT_CHANGETYPE_FUNC_ARGS) {
 					continue;
 				}
 				// Water -> GLUE
-				if (sim->elements[TYP(r)].Properties & PROP_WATER && sim->parts[ID(r)].temp > 273.15f + 50.0f)
+				if (SimulationData::CRef().elements[TYP(r)].Properties & PROP_WATER && sim->parts[ID(r)].temp > 273.15f + 50.0f)
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_GLUE);
 			}
 	}
@@ -110,7 +110,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	bool has_collision;
 	Element_CYTK_initial_collision(sim, parts, i, Horse, has_collision);
 
-	float bodyAngle = FROM_FIXED_E(parts[i].tmp3, PT_HRSE);
+	float bodyAngle = FROM_FIXED(parts[i].tmp3, SimulationData::CRef().elements[PT_HRSE].FixedMultiplier);
 
 	// Self destruction
 	if (parts[i].life <= 0) {
@@ -137,12 +137,12 @@ static int update(UPDATE_FUNC_ARGS) {
 	// Fleeing from danger
 	if (parts[i].tmp & 4) {
 		cmd = LEFT;
-		if (RNG::Ref().chance(1, 150))
+		if (sim->rng.chance(1, 150))
 			parts[i].tmp &= ~4;
 	}
 	else if (parts[i].tmp & 8) {
 		cmd = RIGHT;
-		if (RNG::Ref().chance(1, 150))
+		if (sim->rng.chance(1, 150))
 			parts[i].tmp &= ~8;
 	}
 	
@@ -158,19 +158,19 @@ static int update(UPDATE_FUNC_ARGS) {
 		for (ry = -2; ry <= 2; ry++)
 			if (BOUNDS_CHECK && (x + foodx + rx >= 0 && x + foodx + rx < XRES && y + foody + ry >= 0 && y + foody + ry < YRES)) {
 				r = pmap[y + foody + ry][x + foodx + rx];
-				if (r && sim->elements[TYP(r)].Properties & PROP_EDIBLE) {
+				if (r && SimulationData::CRef().elements[TYP(r)].Properties & PROP_EDIBLE) {
 					parts[i].tmp4 = 0;
 					found_food = true;
-					if (RNG::Ref().chance(1, 200)) {
-						parts[i].life += sim->elements[TYP(r)].FoodValue;
+					if (sim->rng.chance(1, 200)) {
+						parts[i].life += SimulationData::CRef().elements[TYP(r)].FoodValue;
 						sim->kill_part(ID(r));
 					}
 				}
 			}
 		if (!found_food) {
-			parts[i].tmp4 = TO_FIXED_E(-PI / 4, PT_HRSE); // Normal neck angle
-			if (RNG::Ref().chance(1, 200))
-				cmd = RNG::Ref().chance(1, 2) ? 1 : 2;
+			parts[i].tmp4 = TO_FIXED(-PI / 4, SimulationData::CRef().elements[PT_HRSE].FixedMultiplier); // Normal neck angle
+			if (sim->rng.chance(1, 200))
+				cmd = sim->rng.chance(1, 2) ? 1 : 2;
 		}
 	}
 
@@ -204,7 +204,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 			// Run away from hot things
 			// Run away from DEADLY things
-			if (parts[ID(r)].temp > 273.15f + 60.0f || sim->elements[TYP(r)].Properties & PROP_DEADLY)
+			if (parts[ID(r)].temp > 273.15f + 60.0f || SimulationData::CRef().elements[TYP(r)].Properties & PROP_DEADLY)
 				goto end;
 		}
 	if (false) {
@@ -247,8 +247,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				int j2 = Element_CYTK_create_part(sim, -Horse.width * 0.4f, Horse.height / 2, PT_PLSM, bodyAngle, parts, i);
 				if (j1 > -1 && j2 > -1) {
 					parts[j1].temp = parts[j2].temp = 400.0f;
-					parts[j1].life = RNG::Ref().between(0, 100) + 50;
-					parts[j2].life = RNG::Ref().between(0, 100) + 50;
+					parts[j1].life = sim->rng.between(0, 100) + 50;
+					parts[j2].life = sim->rng.between(0, 100) + 50;
 				}
 			}
 			else if (has_collision) {
@@ -266,7 +266,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*colr = *colg = *colb = 255;
-	draw_horse(ren, cpart, cpart->vx, cpart->vy);
+	// TODO: draw_horse requires Renderer* unavailable in GraphicsFuncContext
+	(void)gfctx;
 	return 0;
 }
 

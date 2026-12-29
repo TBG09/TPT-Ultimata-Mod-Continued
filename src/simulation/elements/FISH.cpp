@@ -54,13 +54,13 @@ static int update(UPDATE_FUNC_ARGS) {
 	 */
 
 	// Update new velocity if still or no new velocity
-	if (!(parts[i].tmp3 || parts[i].tmp4) || RNG::Ref().chance(1, 3)) {
-		if (RNG::Ref().chance(1, 2)) {
-			parts[i].tmp3 = RNG::Ref().chance(1, 2) ? -1 : 1;
+	if (!(parts[i].tmp3 || parts[i].tmp4) || sim->rng.chance(1, 3)) {
+		if (sim->rng.chance(1, 2)) {
+			parts[i].tmp3 = sim->rng.chance(1, 2) ? -1 : 1;
 			parts[i].tmp4 = 0;
 		}
 		else {
-			parts[i].tmp4 = RNG::Ref().chance(1, 2) ? -1 : 1;
+			parts[i].tmp4 = sim->rng.chance(1, 2) ? -1 : 1;
 			parts[i].tmp3 = 0;
 		}
 	}
@@ -88,17 +88,17 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				if (abs(rx) < 2 && abs(ry) < 2) {
 					// Water touch check
-					if (sim->elements[rt].Properties & PROP_WATER)
+					if (SimulationData::CRef().elements[rt].Properties & PROP_WATER)
 						touching_water = true;
 
 					// Eat SEED and ANT
-					else if ((rt == PT_ANT || rt == PT_SEED) && RNG::Ref().chance(1, 40))
+					else if ((rt == PT_ANT || rt == PT_SEED) && sim->rng.chance(1, 40))
 						sim->kill_part(ID(r));
 				}
 			}
 
 	// Chance to die if not touching water
-	if (!touching_water && RNG::Ref().chance(1, 600)) {
+	if (!touching_water && sim->rng.chance(1, 600)) {
 		sim->part_change_type(i, parts[i].x, parts[i].y, PT_DUST);
 		return 0;
 	}
@@ -113,7 +113,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		}
 		rt = TYP(r);
 		
-		if (sim->elements[rt].Properties & TYPE_LIQUID) {
+		if (SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID) {
 			parts[i].x = parts[ID(r)].x;
 			parts[i].y = parts[ID(r)].y;
 			parts[ID(r)].x = x;

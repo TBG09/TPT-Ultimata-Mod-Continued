@@ -66,14 +66,10 @@ static int update(UPDATE_FUNC_ARGS) {
 			// Toggle on off
 			if (rt == PT_SPRK) {
 				if (parts[ID(r)].ctype == PT_PSCN) {
-					PropertyValue value;
-					value.Integer = 10;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 10 });
 				}
 				else if (parts[ID(r)].ctype == PT_NSCN) {
-					PropertyValue value;
-					value.Integer = 0;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 0 });
 				}
 			}
 
@@ -150,8 +146,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 
 				// Can break under high pressure
-				if (change_type == -1 && sim->elements[rt].HighPressureTransition > 0)
-					change_type = sim->elements[rt].HighPressureTransition;
+				if (change_type == -1 && SimulationData::CRef().elements[rt].HighPressureTransition > 0)
+					change_type = SimulationData::CRef().elements[rt].HighPressureTransition;
 
 				if (change_type >= 0)
 					sim->part_change_type(ID(r), x + rx, y + ry, change_type);
@@ -159,7 +155,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				// We wish to shred some solids without a broken state
 				// so we change it to BRKN (ctype the solid)
 				if (change_type == -1) {
-					if (sim->elements[rt].Properties & PROP_INDESTRUCTIBLE)
+					if (SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE)
 						continue;
 
 					switch (rt) {
@@ -175,8 +171,8 @@ static int update(UPDATE_FUNC_ARGS) {
 					}
 
 					// Shred conductable solids
-					if (TYP(r) != PT_BRKN && sim->elements[rt].Properties & PROP_CONDUCTS &&
-							sim->elements[rt].Properties & TYPE_SOLID &&
+					if (TYP(r) != PT_BRKN && SimulationData::CRef().elements[rt].Properties & PROP_CONDUCTS &&
+							SimulationData::CRef().elements[rt].Properties & TYPE_SOLID &&
 							rt != PT_NSCN && rt != PT_PSCN) {
 						sim->part_change_type(ID(r), x + rx, y + ry, PT_BRKN);
 						parts[ID(r)].ctype = rt;

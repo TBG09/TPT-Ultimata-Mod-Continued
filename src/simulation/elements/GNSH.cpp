@@ -66,7 +66,7 @@ void Element::Element_GNSH() {
 }
 
 static void accelerate_air(float rx, float ry, Simulation *sim, Particle *parts, int i, int x, int y, float t_angle, float speed) {
-	rotate(rx, ry, FROM_FIXED_E(parts[i].tmp3, PT_GNSH));
+	rotate(rx, ry, FROM_FIXED(parts[i].tmp3, SimulationData::CRef().elements[PT_GNSH].FixedMultiplier));
 	sim->vx[(int)(y + ry) / CELL][(int)(x + rx) / CELL] += speed * cos(t_angle);
 	sim->vy[(int)(y + ry) / CELL][(int)(x + rx) / CELL] += speed * sin(t_angle);
 
@@ -84,9 +84,9 @@ void Element_GNSH_changeType(ELEMENT_CHANGETYPE_FUNC_ARGS) {
 	if (to == PT_NONE && sim->parts[i].life <= 0) {
 		// Upon death, turn into a gunship shaped pile of CRBN
 		for (auto px = GUNSHIP_BASE.begin(); px != GUNSHIP_BASE.end(); ++px) {
-			int j = Element_CYTK_create_part(sim, px->x, px->y, PT_CRBN, FROM_FIXED_E(sim->parts[i].tmp3, PT_GNSH), sim->parts, i);
+			int j = Element_CYTK_create_part(sim, px->x, px->y, PT_CRBN, FROM_FIXED(sim->parts[i].tmp3, SimulationData::CRef().elements[PT_GNSH].FixedMultiplier), sim->parts, i);
 			if (j > -1) {
-				sim->parts[j].dcolour = 0xAF000000 | PIXRGB(px->r, px->g, px->b);
+				sim->parts[j].dcolour = 0xAF000000 | RGB(px->r, px->g, px->b).Pack();
 				sim->parts[j].vx = sim->parts[i].vx;
 				sim->parts[j].vy = sim->parts[i].vy;
 				sim->parts[j].temp = sim->parts[i].temp;
@@ -110,7 +110,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * If touched by a FIGH the FIGH will attempt to use the gunship to fire on STKM
 	 */
 	float ovx = parts[i].vx, ovy = parts[i].vy;
-	float angle = FROM_FIXED_E(parts[i].tmp3, PT_GNSH);
+	float angle = FROM_FIXED(parts[i].tmp3, SimulationData::CRef().elements[PT_GNSH].FixedMultiplier);
 	bool has_collision;
 	Element_CYTK_initial_collision(sim, parts, i, Gunship, has_collision);
 
@@ -125,15 +125,15 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// If life <= 1000 spawn sparks (EMBR)
 	if (parts[i].life <= 1000) {
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, Gunship.width * 0.4f, -Gunship.height / 2, PT_EMBR, angle, parts, i);
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, -Gunship.width * 0.4f, -Gunship.height / 2, PT_EMBR, angle, parts, i);
-		if (RNG::Ref().chance(1, 50))
+		if (sim->rng.chance(1, 50))
 			Element_CYTK_create_part(sim, 0, -Gunship.height / 2, PT_EMBR, angle, parts, i);
 	}
 	// If life <= 300 spawn fire damage
-	if (parts[i].life <= 300 && RNG::Ref().chance(1, 30)) {
+	if (parts[i].life <= 300 && sim->rng.chance(1, 30)) {
 		Element_CYTK_create_part(sim, -Gunship.width * 0.4f, -Gunship.height / 2, PT_FIRE, angle, parts, i);
 	}
 
@@ -147,8 +147,8 @@ static int update(UPDATE_FUNC_ARGS) {
 		Element_CYTK_get_target(sim, parts, tarx, tary);
 		if (tarx > 0) {
 			cmd = tarx > parts[i].x ? RIGHT : LEFT;
-			cmd2 = RNG::Ref().chance(1, 3) ? UP : NOCMD;
-			if (RNG::Ref().chance(1, 10))
+			cmd2 = sim->rng.chance(1, 3) ? UP : NOCMD;
+			if (sim->rng.chance(1, 10))
 				cmd2 = tary < parts[i].y ? UP : DOWN;
 		}
 	}
@@ -220,8 +220,8 @@ static int update(UPDATE_FUNC_ARGS) {
 			int j2 = Element_CYTK_create_part(sim, -Gunship.width * 0.4f, Gunship.height / 2, PT_SMKE, angle, parts, i);
 			if (j1 > -1 && j2 > -1) {
 				parts[j1].temp = parts[j2].temp = 400.0f;
-				parts[j1].life = RNG::Ref().between(0, 100) + 50;
-				parts[j2].life = RNG::Ref().between(0, 100) + 50;
+				parts[j1].life = sim->rng.between(0, 100) + 50;
+				parts[j2].life = sim->rng.between(0, 100) + 50;
 			}
 		}
 	}
@@ -231,6 +231,6 @@ static int update(UPDATE_FUNC_ARGS) {
 }
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	draw_gunship(ren, cpart, cpart->vx, cpart->vy);
+	draw_gunship(reinterpret_cast<Renderer *>(const_cast<RendererSettings *>(gfctx.ren)), const_cast<Particle *>(cpart), cpart->vx, cpart->vy);
 	return 0;
 }

@@ -60,7 +60,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	if (parts[i].tmp2 == 0)
 		MOVINGSOLID::create_moving_solid(parts, pmap, i);
 
-	bool valid_ctype = parts[i].ctype > 0 && parts[i].ctype < PT_NUM && sim->elements[parts[i].ctype].Enabled;
+	bool valid_ctype = parts[i].ctype > 0 && parts[i].ctype < PT_NUM && SimulationData::CRef().elements[parts[i].ctype].Enabled;
 	int px = (int)(parts[i].x + 0.5);
 	int py = (int)(parts[i].y + 0.5);
 
@@ -76,7 +76,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 		// If the solid was cut, we'll need to set its velocity to the original
 		if (parts[i].flags == 1) {
-			MOVINGSOLID::solids[parts[i].tmp2].set_velocity(FROM_FIXED_E(parts[i].tmp3, PT_MVSD), FROM_FIXED_E(parts[i].tmp4, PT_MVSD));
+			float mult = SimulationData::CRef().elements[PT_MVSD].FixedMultiplier;
+			MOVINGSOLID::solids[parts[i].tmp2].set_velocity(FROM_FIXED(parts[i].tmp3, mult), FROM_FIXED(parts[i].tmp4, mult));
 			parts[i].tmp3 = parts[i].tmp4 = 0;
 		}
 
@@ -87,15 +88,15 @@ static int update(UPDATE_FUNC_ARGS) {
 	/* Ctype is not a solid or portal gel */
 	if (!valid_ctype)
 		parts[i].ctype = 0;
-	else if (!(sim->elements[parts[i].ctype].Properties & TYPE_SOLID) && parts[i].ctype != PT_PGEL)
+	else if (!(SimulationData::CRef().elements[parts[i].ctype].Properties & TYPE_SOLID) && parts[i].ctype != PT_PGEL)
 		parts[i].ctype = 0;
 
 	/* Basic ctype mimicing */
 	if (valid_ctype) {
 		// Flammability mimic
-		if ((sim->elements[parts[i].ctype].Explosive & 2) && sim->pv[y / CELL][x / CELL] > 2.5f) {
-			parts[i].life = RNG::Ref().between(180, 259);
-			parts[i].temp = restrict_flt(sim->elements[PT_FIRE].DefaultProperties.temp + (sim->elements[parts[i].ctype].Flammable / 2), MIN_TEMP, MAX_TEMP);
+		if ((SimulationData::CRef().elements[parts[i].ctype].Explosive & 2) && sim->pv[y / CELL][x / CELL] > 2.5f) {
+			parts[i].life = sim->rng.between(180, 259);
+			parts[i].temp = restrict_flt(SimulationData::CRef().elements[PT_FIRE].DefaultProperties.temp + (SimulationData::CRef().elements[parts[i].ctype].Flammable / 2), MIN_TEMP, MAX_TEMP);
 			sim->part_change_type(i, x, y, PT_FIRE);
 			sim->pv[y / CELL][x / CELL] += 0.25f * CFDS;
 			return 0;
@@ -105,22 +106,22 @@ static int update(UPDATE_FUNC_ARGS) {
 		bool change_ctype = false;
 
 		// Melt if ctype allows it
-		if (sim->elements[parts[i].ctype].HighTemperatureTransition != NT
-				&& parts[i].temp > sim->elements[parts[i].ctype].HighTemperature) {
-			change_type = sim->elements[parts[i].ctype].HighTemperatureTransition;
+		if (SimulationData::CRef().elements[parts[i].ctype].HighTemperatureTransition != NT
+				&& parts[i].temp > SimulationData::CRef().elements[parts[i].ctype].HighTemperature) {
+			change_type = SimulationData::CRef().elements[parts[i].ctype].HighTemperatureTransition;
 			change_ctype = true;
 		}
 
 		// Shatter depending on pressure transition
-		else if (sim->elements[parts[i].ctype].HighPressureTransition != NT
-				&& -1 < sim->elements[parts[i].ctype].HighPressure
-				&& sim->pv[y/CELL][x/CELL] > sim->elements[parts[i].ctype].HighPressure) {
-			change_type = sim->elements[parts[i].ctype].HighPressureTransition;
+		else if (SimulationData::CRef().elements[parts[i].ctype].HighPressureTransition != NT
+				&& -1 < SimulationData::CRef().elements[parts[i].ctype].HighPressure
+				&& sim->pv[y/CELL][x/CELL] > SimulationData::CRef().elements[parts[i].ctype].HighPressure) {
+			change_type = SimulationData::CRef().elements[parts[i].ctype].HighPressureTransition;
 		}
-		else if (sim->elements[parts[i].ctype].LowPressureTransition != NT
-				&& -1 < sim->elements[parts[i].ctype].LowPressure
-				&& sim->pv[y/CELL][x/CELL] < sim->elements[parts[i].ctype].LowPressure) {
-			change_type = sim->elements[parts[i].ctype].LowPressureTransition;
+		else if (SimulationData::CRef().elements[parts[i].ctype].LowPressureTransition != NT
+				&& -1 < SimulationData::CRef().elements[parts[i].ctype].LowPressure
+				&& sim->pv[y/CELL][x/CELL] < SimulationData::CRef().elements[parts[i].ctype].LowPressure) {
+			change_type = SimulationData::CRef().elements[parts[i].ctype].LowPressureTransition;
 		}
 
 		// We have to change into something
@@ -139,7 +140,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[temp].ctype = parts[i].ctype;
 
 				parts[temp].temp = parts[i].temp;
-				if (!(sim->elements[change_type].Properties & TYPE_SOLID)) {
+				if (!(SimulationData::CRef().elements[change_type].Properties & TYPE_SOLID)) {
 					parts[temp].vx = MOVINGSOLID::solids[parts[i].tmp2].getVX();
 					parts[temp].vy = MOVINGSOLID::solids[parts[i].tmp2].getVY();
 				}
@@ -179,9 +180,9 @@ static int update(UPDATE_FUNC_ARGS) {
 				int rt = TYP(r);
 
 				// Flammability mimic
-				if (valid_ctype && (sim->elements[parts[i].ctype].Explosive & 2) && rt == PT_FIRE) {
-					parts[i].life = RNG::Ref().between(180, 259);
-					parts[i].temp = restrict_flt(sim->elements[PT_FIRE].DefaultProperties.temp + (sim->elements[parts[i].ctype].Flammable / 2), MIN_TEMP, MAX_TEMP);
+				if (valid_ctype && (SimulationData::CRef().elements[parts[i].ctype].Explosive & 2) && rt == PT_FIRE) {
+					parts[i].life = sim->rng.between(180, 259);
+					parts[i].temp = restrict_flt(SimulationData::CRef().elements[PT_FIRE].DefaultProperties.temp + (SimulationData::CRef().elements[parts[i].ctype].Flammable / 2), MIN_TEMP, MAX_TEMP);
 					sim->part_change_type(i, x, y, PT_FIRE);
 					sim->pv[y / CELL][x / CELL] += 0.25f * CFDS;
 				}
@@ -198,10 +199,10 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// General collision (Ignore FILL)
 				else if (rt != PT_MVSD && rt != PT_FILL) {
-					if (sim->elements[rt].Properties & TYPE_SOLID)
+					if (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID)
 						MOVINGSOLID::solids[parts[i].tmp2].add_collision(
 							MOVINGSOLID::Collision(x + rx, y + ry, MOVINGSOLID::STATIC, px, py, x + rx, y + ry));
-					else if (sim->elements[rt].Properties & TYPE_PART || rt == PT_PGEL)
+					else if (SimulationData::CRef().elements[rt].Properties & TYPE_PART || rt == PT_PGEL)
 						MOVINGSOLID::solids[parts[i].tmp2].add_collision(
 							MOVINGSOLID::Collision(x + rx, y + ry, MOVINGSOLID::NONSTATIC, px, py, x + rx, y + ry));
 				}
@@ -233,11 +234,11 @@ static int update(UPDATE_FUNC_ARGS) {
 			r = pmap[(int)round(sy)][(int)round(sx)];
 			if (r) {
 				if (TYP(r) != PT_MVSD && TYP(r) != PT_FILL && 
-						(sim->elements[TYP(r)].Properties & TYPE_PART ||
-						 sim->elements[TYP(r)].Properties & TYPE_SOLID)) {
+						(SimulationData::CRef().elements[TYP(r)].Properties & TYPE_PART ||
+						 SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID)) {
 					MOVINGSOLID::solids[parts[i].tmp2].add_collision(
 						MOVINGSOLID::Collision((int)sx, (int)sy, 
-						sim->elements[TYP(r)].Properties & TYPE_PART ? MOVINGSOLID::NONSTATIC : MOVINGSOLID::STATIC,
+						SimulationData::CRef().elements[TYP(r)].Properties & TYPE_PART ? MOVINGSOLID::NONSTATIC : MOVINGSOLID::STATIC,
 						px, py, (int)round(sx), (int)round(sy)));
 
 					int dx = (int)round(sx) - px;
@@ -268,16 +269,16 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Mimic ctype color
-	bool valid_ctype = cpart->ctype > 0 && cpart->ctype < PT_NUM && ren->sim->elements[cpart->ctype].Enabled;
+	bool valid_ctype = cpart->ctype > 0 && cpart->ctype < PT_NUM && SimulationData::CRef().elements[cpart->ctype].Enabled;
 	if (valid_ctype) {
-		*colr = PIXR(ren->sim->elements[cpart->ctype].Colour);
-		*colg = PIXG(ren->sim->elements[cpart->ctype].Colour);
-		*colb = PIXB(ren->sim->elements[cpart->ctype].Colour);
+		*colr = SimulationData::CRef().elements[cpart->ctype].Colour.Red;
+		*colg = SimulationData::CRef().elements[cpart->ctype].Colour.Green;
+		*colb = SimulationData::CRef().elements[cpart->ctype].Colour.Blue;
 
 		// Stolen HOT_GLOW code
-		if (ren->sim->elements[cpart->ctype].Properties & PROP_HOT_GLOW && cpart->temp > (ren->sim->elements[cpart->ctype].HighTemperature - 800.0f)) {
-			float gradv = 3.1415 / (2 * ren->sim->elements[cpart->ctype].HighTemperature - ren->sim->elements[cpart->ctype].HighTemperature + 800.0f);
-			float caddress = (cpart->temp > ren->sim->elements[cpart->ctype].HighTemperature) ? ren->sim->elements[cpart->ctype].HighTemperature - (ren->sim->elements[cpart->ctype].HighTemperature - 800.0f) : cpart->temp - (ren->sim->elements[cpart->ctype].HighTemperature - 800.0f);
+		if (SimulationData::CRef().elements[cpart->ctype].Properties & PROP_HOT_GLOW && cpart->temp > (SimulationData::CRef().elements[cpart->ctype].HighTemperature - 800.0f)) {
+			float gradv = 3.1415 / (2 * SimulationData::CRef().elements[cpart->ctype].HighTemperature - SimulationData::CRef().elements[cpart->ctype].HighTemperature + 800.0f);
+			float caddress = (cpart->temp > SimulationData::CRef().elements[cpart->ctype].HighTemperature) ? SimulationData::CRef().elements[cpart->ctype].HighTemperature - (SimulationData::CRef().elements[cpart->ctype].HighTemperature - 800.0f) : cpart->temp - (SimulationData::CRef().elements[cpart->ctype].HighTemperature - 800.0f);
 			*colr += sin(gradv * caddress) * 226;
 			*colg += sin(gradv * caddress * 4.55 + 3.14) * 34;
 			*colb += sin(gradv * caddress * 2.22 + 3.14) * 64;

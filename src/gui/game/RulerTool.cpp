@@ -1,4 +1,4 @@
-#include "Tool.h"
+#include "tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -98,26 +98,26 @@ void RulerWindow::DoDraw() {
     // First point
     if (point_count >= 1) {
         StringBuilder c1; c1 << p1.X << ", " << p1.Y;
-        g->drawcircle(p1.X, p1.Y, 6, 6, 255, 255, 255, 200);
-        g->drawtext(p1.X - g->textwidth(c1.Build()) / 2, p1.Y + (p1.Y < YRES / 2 ? 15 : -20), c1.Build(), 255, 255, 255, 255);
+        g->BlendEllipse(p1, { 6, 6 }, 0xFFFFFF_rgb .WithAlpha(200));
+        g->BlendText({ p1.X - Graphics::TextSize(c1.Build()).X / 2, p1.Y + (p1.Y < YRES / 2 ? 15 : -20) }, c1.Build(), 0xFFFFFF_rgb .WithAlpha(255));
     }
     // Second point and connecting line
     if (point_count >= 2) {
         StringBuilder c2; c2 << p2.X << ", " << p2.Y;
-        g->drawcircle(p2.X, p2.Y, 6, 6, 255, 255, 255, 200);
-        g->drawtext(p2.X - g->textwidth(c2.Build()) / 2, p2.Y + (p2.Y < YRES / 2 ? 15 : -20), c2.Build(), 255, 255, 255, 255);
+        g->BlendEllipse(p2, { 6, 6 }, 0xFFFFFF_rgb .WithAlpha(200));
+        g->BlendText({ p2.X - Graphics::TextSize(c2.Build()).X / 2, p2.Y + (p2.Y < YRES / 2 ? 15 : -20) }, c2.Build(), 0xFFFFFF_rgb .WithAlpha(255));
 
-        g->draw_line(p1.X, p1.Y, p2.X, p2.Y, 255, 255, 255, 200);
-        StringBuilder len; len << sqrtf((p1.X - p2.X) * (p1.X - p2.X) + (p1.Y - p2.Y) * (p1.Y - p2.Y)) << " px";
+        g->BlendLine(p1, p2, 0xFFFFFF_rgb .WithAlpha(200));
+        StringBuilder len; len << sqrtf(float((p1.X - p2.X) * (p1.X - p2.X) + (p1.Y - p2.Y) * (p1.Y - p2.Y))) << " px";
         String lenstr = len.Build();
-        int lenstrlen = g->textwidth(lenstr);
+        int lenstrlen = Graphics::TextSize(lenstr).X;
 
-        g->clearrect((p1.X + p2.X) / 2 - lenstrlen / 2, (p1.Y + p2.Y) / 2, lenstrlen, 10);
-        g->drawtext((p1.X + p2.X) / 2 - lenstrlen / 2, (p1.Y + p2.Y) / 2, lenstr, 255, 255, 255, 255);
+        g->DrawFilledRect(RectSized(Vec2{ (p1.X + p2.X) / 2 - lenstrlen / 2, (p1.Y + p2.Y) / 2 }, Vec2{ lenstrlen, 10 }), 0x000000_rgb);
+        g->BlendText({ (p1.X + p2.X) / 2 - lenstrlen / 2, (p1.Y + p2.Y) / 2 }, lenstr, 0xFFFFFF_rgb .WithAlpha(255));
     }
 
-    g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-	g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+    g->DrawFilledRect(RectSized(Vec2{ XRES, 0 }, Vec2{ WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+	g->DrawFilledRect(RectSized(Vec2{ 0, YRES - 1 }, Vec2{ WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
 
     ui::Window::DoDraw();
 }
@@ -134,23 +134,23 @@ void RulerWindow::DoMouseMove(int x, int y, int dx, int dy) {
 
 void RulerWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized(Position - Vec2{ 2, 2 }, Size + Vec2{ 3, 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized(Position, Size), RGB(200, 200, 200).WithAlpha(255));
 }
 
-VideoBuffer * RulerTool::GetIcon(int toolID, int width, int height) {
-	VideoBuffer * newTexture = new VideoBuffer(width, height);
-	for (int y=0; y<height; y++) {
-		for (int x=0; x<width; x++) {
-			pixel pc =  x==0||x==width-1||y==0||y==height-1 ? PIXPACK(0xA0A0A0) : PIXPACK(0x000000);
-			newTexture->SetPixel(x, y, PIXR(pc), PIXG(pc), PIXB(pc), 255);
+std::unique_ptr<VideoBuffer> RulerTool::GetIcon(int toolID, Vec2<int> size) {
+	auto newTexture = std::make_unique<VideoBuffer>(size);
+	for (int y=0; y<size.Y; y++) {
+		for (int x=0; x<size.X; x++) {
+			RGB pc = x==0||x==size.X-1||y==0||y==size.Y-1 ? 0xA0A0A0_rgb : 0x000000_rgb;
+			newTexture->DrawPixel({ x, y }, pc);
 		}
 	}
-	newTexture->BlendCharacter((width/2)-7, (height/2)-6, 0xE078, 255, 255, 255, 255);
+	newTexture->BlendChar({ (size.X/2)-7, (size.Y/2)-6 }, 0xE078, 0xFFFFFF_rgb .WithAlpha(255));
 	return newTexture;
 }
 
-void RulerTool::Click(Simulation * sim, Brush * brush, ui::Point position) {
+void RulerTool::Click(Simulation * sim, Brush const &brush, ui::Point position) {
     RulerWindow * t = new RulerWindow(this, sim);
     ++t->point_count;
     t->p1 = position;

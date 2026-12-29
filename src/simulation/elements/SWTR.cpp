@@ -50,18 +50,18 @@ static int update(UPDATE_FUNC_ARGS) {
 		for (ry=-1; ry<2; ry++)
 			if (BOUNDS_CHECK && (rx || ry)) {
 				r = pmap[y+ry][x+rx];
-				switch TYP(r) {
+				switch (TYP(r)) {
 				case PT_SUGR: // Grow sugar crystals
-					if (RNG::Ref().chance(1, 2000))
+					if (sim->rng.chance(1, 2000))
 						sim->part_change_type(i, parts[i].x, parts[i].y, PT_SUGR);
 					break;
 				case PT_PLNT:
-					if (RNG::Ref().chance(1, 2000))
+					if (sim->rng.chance(1, 2000))
 						sim->part_change_type(i, parts[i].x, parts[i].y, PT_PLNT);
 					break;
 				case PT_RBDM:
 				case PT_LRBD:
-					if ((sim->legacy_enable || parts[i].temp>(273.15f+12.0f)) && RNG::Ref().chance(1, 100)) {
+					if ((sim->legacy_enable || parts[i].temp>(273.15f+12.0f)) && sim->rng.chance(1, 100)) {
 						sim->part_change_type(i,x,y,PT_FIRE);
 						parts[i].life = 4;
 						parts[i].ctype = PT_WATR;
@@ -70,14 +70,14 @@ static int update(UPDATE_FUNC_ARGS) {
 				case PT_FIRE:
 					if (parts[ID(r)].ctype != PT_WATR) {
 						sim->kill_part(ID(r));
-						if (RNG::Ref().chance(1, 30)) {
+						if (sim->rng.chance(1, 30)) {
 							sim->kill_part(i);
 							return 1;
 						}
 					}
 					break;
 				case PT_YEST:
-					if (RNG::Ref().chance(1, 300)) {
+					if (sim->rng.chance(1, 300)) {
 						sim->part_change_type(i, parts[i].x, parts[i].y, PT_YEST);
 						return 0;
 					}

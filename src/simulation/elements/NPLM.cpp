@@ -50,20 +50,20 @@ void Element::Element_NPLM() {
 static int update(UPDATE_FUNC_ARGS) {
 	if (parts[i].tmp > 0 && sim->timer % 10 == 0) {
 		int j = sim->create_part(-1, x - 1, y - 1, PT_FIRE);
-		if (j > 0) parts[j].life = RNG::Ref().between(1, 200);
+		if (j > 0) parts[j].life = sim->rng.between(1, 200);
 		
 		for (int k = -1; k <= 1; k += 2) {
 			j = sim->create_part(-1, x + k, y + k, PT_BCOL);
 			if (j > 0) {
-				parts[j].life = RNG::Ref().between(0, 400);
-				parts[j].vx = RNG::Ref().between(-15, 15);
-				parts[j].vy = RNG::Ref().between(-15, 15);
+				parts[j].life = sim->rng.between(0, 400);
+				parts[j].vx = sim->rng.between(-15, 15);
+				parts[j].vy = sim->rng.between(-15, 15);
 			}
 		}
 	}
 
 	// Fix burning forever
-	if (RNG::Ref().chance(1, 100))
+	if (sim->rng.chance(1, 100))
 		parts[i].life--;
 
 	int r, rx, ry;
@@ -74,8 +74,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				if (!r || TYP(r) == PT_NPLM)
 					continue;
 
-				if (sim->elements[TYP(r)].Properties & TYPE_PART ||
-					sim->elements[TYP(r)].Properties & TYPE_SOLID)
+				if (SimulationData::CRef().elements[TYP(r)].Properties & TYPE_PART ||
+					SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID)
 					parts[i].vx = parts[i].vy = 0;
 
 				if (TYP(r) == PT_FIRE || TYP(r) == PT_PLSM || parts[ID(r)].type == PT_LAVA || parts[i].temp >= 1273.15f) {

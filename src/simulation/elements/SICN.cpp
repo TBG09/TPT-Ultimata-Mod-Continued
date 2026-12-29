@@ -57,7 +57,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			// N-type:
 			if (rt == PT_BSMH || (rt == PT_LAVA && parts[ID(r)].ctype == PT_BSMH) ||
 				rt == PT_PHSP || (rt == PT_LAVA && parts[ID(r)].ctype == PT_PHSP)) {
-				if (parts[i].temp > 273.15f + 400.0f && RNG::Ref().chance(1, 1000)) {
+				if (parts[i].temp > 273.15f + 400.0f && sim->rng.chance(1, 1000)) {
 					sim->part_change_type(i, x, y, PT_NSCN);
 					return 1;
 				}
@@ -65,24 +65,21 @@ static int update(UPDATE_FUNC_ARGS) {
 
 			// Ptype
 			else if (rt == PT_ALMN || (rt == PT_LAVA && parts[ID(r)].ctype == PT_ALMN) || rt == PT_ION) {
-				if (parts[i].temp > 273.15f + 400.0f && RNG::Ref().chance(1, 1000)) {
+				if (parts[i].temp > 273.15f + 400.0f && sim->rng.chance(1, 1000)) {
 					sim->part_change_type(i, x, y, PT_PSCN);
 					return 1;
 				}
 			}
 
 			// Deactivate powered materials (SPRK(SICN) activates powered)
-			bool is_powered = rt == PT_SWCH || sim->elements[rt].MenuSection == SC_POWERED;
+			bool is_powered = rt == PT_SWCH || SimulationData::CRef().elements[rt].MenuSection == SC_POWERED;
 			if (is_powered && parts[i].life > 0 && parts[ID(r)].life > 0) {
-				PropertyValue value;
-				value.Integer = 0;
-				sim->flood_prop(x + rx, y + ry, offsetof(Particle, life), value, StructProperty::Integer);
+				sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_LIFE, 0 });
 
 				// LCRY needs tmp & tmp2 for some reason
 				if (TYP(r) == PT_LCRY) {
-					value.Integer = 0;
-					sim->flood_prop(x + rx, y + ry, offsetof(Particle, tmp), value, StructProperty::Integer);
-					sim->flood_prop(x + rx, y + ry, offsetof(Particle, tmp2), value, StructProperty::Integer);
+					sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_TMP, 0 });
+					sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_TMP2, 0 });
 				}
 			}
 		}

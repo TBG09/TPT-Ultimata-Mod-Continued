@@ -2,6 +2,7 @@
 #include "framework.h"
 #include "circuit_core.h"
 #include "values/values.h"
+#include "simulation/SimulationData.h"
 
 #include <exception>
 #include <cmath>
@@ -18,7 +19,7 @@ bool valid_conductor(ElementType typ, Simulation *sim, ParticleId i) {
 
     // Note: valid conductor only means if RSPK can exist on it, not if its currently capable of conducting
     // Ie, off SWCH should still return true because it has an ON state that can conduct
-    return sim->elements[typ].Properties & PROP_CONDUCTS || circuit_data.count(typ);
+    return SimulationData::CRef().elements[typ].Properties & PROP_CONDUCTS || circuit_data.count(typ);
 }
 
 /**

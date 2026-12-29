@@ -8,8 +8,6 @@
 #include <iostream>
 #include <algorithm> // VS is retarded and can't find this shit
 
-#include "common/tpt-compat.h"
-
 float interpolate(float a, float b, float i) {
     return  (a * i + b * (1 - i)) / 2;
 }

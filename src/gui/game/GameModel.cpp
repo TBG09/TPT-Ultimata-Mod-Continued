@@ -28,7 +28,6 @@
 #include "simulation/Simulation.h"
 #include "simulation/Snapshot.h"
 
-#include "simulation/Gravity.h"
 #include "simulation/magnetics/magnetics.h"
 #include "simulation/ElementGraphics.h"
 #include "simulation/stress/stress.h"
@@ -256,7 +255,7 @@ GameModel::~GameModel()
 }
 
 std::pair<float, float> GameModel::get_mouse_pos() {
-	return std::make_pair(ren->mousePos.X,  ren->mousePos.Y);
+	return std::make_pair(float(rendererSettings.mousePos.X), float(rendererSettings.mousePos.Y));
 }
 
 void GameModel::UpdateQuickOptions()

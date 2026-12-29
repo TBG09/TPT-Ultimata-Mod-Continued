@@ -72,8 +72,8 @@ static int update(UPDATE_FUNC_ARGS) {
 								parts[nb].tmp = 0;
 								parts[nb].life = 50;
 								parts[nb].temp = parts[i].temp*0.8f;
-								parts[nb].vx = RNG::Ref().between(-10, 10);
-								parts[nb].vy = RNG::Ref().between(-10, 10);
+								parts[nb].vx = sim->rng.between(-10, 10);
+								parts[nb].vy = sim->rng.between(-10, 10);
 							}
 						}
 					sim->kill_part(i);
@@ -93,7 +93,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[ID(r)].temp += total_e / 2 * 700.0f;
 					parts[i].temp += total_e / 2 * 700.0f;
 
-					angle = RNG::Ref().between(0, 359) / 180.0f * 3.1415f;
+					angle = sim->rng.between(0, 359) / 180.0f * 3.1415f;
 					vx = total_e / 2 * cos(angle);
 					vy = total_e / 2 * sin(angle);
 
@@ -117,7 +117,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					return 1;
 					break;
 				case PT_BTRY:
-					if (RNG::Ref().chance(1, 20))
+					if (sim->rng.chance(1, 20))
 						sim->part_change_type(ID(r), x+rx, y+ry, PT_BRMT);
 					break;
 				case PT_NEUT: // Form anti hydrogen
@@ -136,9 +136,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[ID(r)].life = 1000;
 					break;
 				case PT_SPRK: // Clear spark
-					PropertyValue value;
-					value.Integer = 0;
-					sim->flood_prop(x + rx, y + ry, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_LIFE, 0 });
 					break;
 				default:
 					break;

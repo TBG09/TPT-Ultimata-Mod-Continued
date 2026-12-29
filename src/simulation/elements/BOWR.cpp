@@ -46,7 +46,7 @@ void Element::Element_BOWR() {
 }
 
 static int update(UPDATE_FUNC_ARGS) {
-	sim->gravmap[(y / CELL)*(XRES / CELL) + (x / CELL)] = 0.2f*(500);
+	sim->gravIn.mass[Vec2{ x, y } / CELL] = 0.2f * (500);
 	sim->create_part(-1, parts[i].x - 1, parts[i].y - 1, PT_THDR);
 	sim->create_part(-1, parts[i].x - 1, parts[i].y + 1, PT_PLSM);
 	sim->create_part(-1, parts[i].x + 1, parts[i].y + 1, PT_PLSM);

@@ -56,8 +56,8 @@ static int update(UPDATE_FUNC_ARGS) {
 	// Also "shake"
 	if (parts[i].temp > 671.0f + 273.15f) {
 		parts[i].life = 4;
-		parts[i].vx += RNG::Ref().uniform01() - 0.5f;
-		parts[i].vy += RNG::Ref().uniform01() - 0.5f;
+		parts[i].vx += sim->rng.uniform01() - 0.5f;
+		parts[i].vy += sim->rng.uniform01() - 0.5f;
 	}
 
 	Element_CESM_update(sim, i, x, y, surround_space, nt, parts, pmap);
@@ -66,7 +66,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*pixel_mode |= PMODE_BLUR;
-	Element_CESM_graphics(ren, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
+	Element_CESM_graphics(gfctx, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
 
 	// Glow when hot
 	if (cpart->temp > 671.0f + 273.15f) {

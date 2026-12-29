@@ -55,9 +55,9 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * - tmp3: Max crystal size
 	 */
 	if (parts[i].tmp3 == 0) {
-		parts[i].tmp3 = RNG::Ref().between(1, 30);
-		parts[i].tmp = RNG::Ref().chance(1, 3) ? 0 : RNG::Ref().chance(1, 2) ? -1 : 1;
-		parts[i].tmp2 = RNG::Ref().chance(1, 3) ? 0 : RNG::Ref().chance(1, 2) ? -1 : 1;
+		parts[i].tmp3 = sim->rng.between(1, 30);
+		parts[i].tmp = sim->rng.chance(1, 3) ? 0 : sim->rng.chance(1, 2) ? -1 : 1;
+		parts[i].tmp2 = sim->rng.chance(1, 3) ? 0 : sim->rng.chance(1, 2) ? -1 : 1;
 	}
 
 	// Crystal growth

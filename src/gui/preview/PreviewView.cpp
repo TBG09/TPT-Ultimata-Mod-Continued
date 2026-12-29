@@ -380,8 +380,8 @@ void PreviewView::OnDraw()
 	}
 
 	// Shade background for + / -
-	g->fillrect((XRES/2)-4 - g->textwidth(voteLabel->GetText()) - 6 + Position.X, 9 + Position.Y,
-		g->textwidth(voteLabel->GetText()) + 6, 16, 0, 0, 0, 150);
+	int textWidth = Graphics::TextSize(voteLabel->GetText()).X;
+	g->BlendFilledRect(RectSized(Position + Vec2{ (XRES/2) - 4 - textWidth - 6, 9 }, Vec2{ textWidth + 6, 16 }), RGBA(0, 0, 0, 150));
 }
 
 void PreviewView::OnTick()

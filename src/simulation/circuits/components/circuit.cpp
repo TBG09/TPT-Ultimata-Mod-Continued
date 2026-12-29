@@ -1,3 +1,4 @@
+#include "SimulationConfig.h"
 #include "simulation/circuits/components/circuit.h"
 #include "simulation/circuits/components/branch.h"
 
@@ -7,6 +8,7 @@
 #include "simulation/circuits/resistance.h"
 #include "simulation/circuits/util.h"
 
+#define EIGEN_HAS_STD_RESULT_OF 0
 #include "eigen/Core"
 #include "eigen/Dense"
 #include "eigen/SparseCholesky"

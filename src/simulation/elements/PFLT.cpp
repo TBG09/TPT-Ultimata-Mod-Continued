@@ -64,33 +64,25 @@ static int update(UPDATE_FUNC_ARGS) {
 
 			if (TYP(r) == PT_SPRK) {
 				if (parts[ID(r)].ctype == PT_PSCN && parts[i].life == 0) {
-					PropertyValue value;
-					value.Integer = 10;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 10 });
 				}
 				else if (parts[ID(r)].ctype == PT_NSCN && parts[i].life != 0) {
-					PropertyValue value;
-					value.Integer = 0;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 0 });
 				}
 				else if (parts[i].tmp2 == 0) {
 					if (parts[ID(r)].ctype == PT_COPR && parts[ID(r)].life == 3) {
-						PropertyValue value;
-						value.Integer = parts[i].tmp + 1;
-						if (value.Integer > 100)
-							value.Integer = 100;
-						sim->flood_prop(x, y, offsetof(Particle, tmp), value, StructProperty::Integer);
-						value.Integer = 2;
-						sim->flood_prop(x, y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+						int next_tmp = parts[i].tmp + 1;
+						if (next_tmp > 100)
+							next_tmp = 100;
+						sim->flood_prop(x, y, AccessProperty{ FIELD_TMP, next_tmp });
+						sim->flood_prop(x, y, AccessProperty{ FIELD_TMP2, 2 });
 					}
 					else if (parts[ID(r)].ctype == PT_ZINC && parts[ID(r)].life == 3) {
-						PropertyValue value;
-						value.Integer = parts[i].tmp - 1;
-						if (value.Integer < 0)
-							value.Integer = 0;
-						sim->flood_prop(x, y, offsetof(Particle, tmp), value, StructProperty::Integer);
-						value.Integer = 2;
-						sim->flood_prop(x, y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+						int next_tmp = parts[i].tmp - 1;
+						if (next_tmp < 0)
+							next_tmp = 0;
+						sim->flood_prop(x, y, AccessProperty{ FIELD_TMP, next_tmp });
+						sim->flood_prop(x, y, AccessProperty{ FIELD_TMP2, 2 });
 					}
 				}
 			}
@@ -100,7 +92,7 @@ static int update(UPDATE_FUNC_ARGS) {
 }
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	Element_FILT_graphics(ren, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
+	Element_FILT_graphics(gfctx, cpart, nx, ny, pixel_mode, cola, colr, colg, colb, firea, firer, fireg, fireb);
 	if (cpart->life == 0) {
 		*colr *= 0.2f;
 		*colg *= 0.2f;

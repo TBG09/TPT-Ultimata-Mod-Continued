@@ -57,7 +57,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Touching water
-				if (sim->elements[rt].Properties & PROP_WATER) {
+				if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
 					sim->part_change_type(i, x, y, PT_CMNT);
 
 					// Sugar water and salt water are impure and will make low quality concrete

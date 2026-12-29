@@ -51,7 +51,7 @@ void Element::Element_RCK() {
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
 	// Ores:
 	// COAL, IRON, TTAN, GOLD, RDMD, URAN, PLUT, TUNG, STNE
-	int ore = RNG::Ref().between(0, 100);
+	int ore = sim->rng.between(0, 100);
 	if (ore < 2) // Diamond ore
 		sim->parts[i].ctype = PT_RDMD;
 	else if (ore < 4)
@@ -71,7 +71,7 @@ static void create(ELEMENT_CREATE_FUNC_ARGS) {
 	else
 		sim->parts[i].ctype = PT_STNE;
 
-	sim->parts[i].tmp = RNG::Ref().between(0, 6);
+	sim->parts[i].tmp = sim->rng.between(0, 6);
 }
 
 static int update(UPDATE_FUNC_ARGS) {
@@ -81,7 +81,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	 * - ctype - Type of ORE
 	 * - tmp2  - Is powder form
 	 */
-	bool valid_ctype = parts[i].ctype > 0 && parts[i].ctype < PT_NUM && sim->elements[parts[i].ctype].Enabled;
+	bool valid_ctype = parts[i].ctype > 0 && parts[i].ctype < PT_NUM && SimulationData::CRef().elements[parts[i].ctype].Enabled;
 
 	// High pressure, fragment and release gas
 	if (sim->pv[y / CELL][x / CELL] > 12.0f) {
@@ -92,14 +92,14 @@ static int update(UPDATE_FUNC_ARGS) {
 			change_to = PT_PQRT;
 		else if (parts[i].ctype == PT_TUNG)
 			change_to = PT_BRMT;
-		else if (RNG::Ref().chance(1, 500))
+		else if (sim->rng.chance(1, 500))
 			change_to = PT_OIL;
-		else if (RNG::Ref().chance(1, 500))
+		else if (sim->rng.chance(1, 500))
 			change_to = PT_GAS;
 		else if (valid_ctype &&
-				(sim->elements[parts[i].ctype].Properties & TYPE_PART ||
-				 sim->elements[parts[i].ctype].Properties & TYPE_LIQUID ||
-				 sim->elements[parts[i].ctype].Properties & TYPE_GAS))
+				(SimulationData::CRef().elements[parts[i].ctype].Properties & TYPE_PART ||
+				 SimulationData::CRef().elements[parts[i].ctype].Properties & TYPE_LIQUID ||
+				 SimulationData::CRef().elements[parts[i].ctype].Properties & TYPE_GAS))
 			change_to = parts[i].ctype;
 		
 		if (change_to) {
@@ -112,11 +112,11 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// Melt into the ore
 	// If ore can't melt melt into regular lava
-	if (valid_ctype && sim->elements[parts[i].ctype].Meltable && parts[i].temp > sim->elements[parts[i].ctype].HighTemperature) {
+	if (valid_ctype && SimulationData::CRef().elements[parts[i].ctype].Meltable && parts[i].temp > SimulationData::CRef().elements[parts[i].ctype].HighTemperature) {
 		sim->part_change_type(i, x, y, PT_LAVA);
 		return 1;
 	}
-	else if (valid_ctype && !sim->elements[parts[i].ctype].Meltable && parts[i].temp > 1273.15f) {
+	else if (valid_ctype && !SimulationData::CRef().elements[parts[i].ctype].Meltable && parts[i].temp > 1273.15f) {
 		parts[i].ctype = PT_ROCK;
 		sim->part_change_type(i, x, y, PT_LAVA);
 		return 1;
@@ -131,23 +131,23 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Expanding ICE may crack stone
-				if (rt == PT_ICEI && RNG::Ref().chance(1, 1000))
+				if (rt == PT_ICEI && sim->rng.chance(1, 1000))
 					parts[i].tmp2 = 1;
 
 				// Convert WATR into SLTW
-				else if ((rt == PT_WATR || rt == PT_DSTW) && RNG::Ref().chance(1, 100))
+				else if ((rt == PT_WATR || rt == PT_DSTW) && sim->rng.chance(1, 100))
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_SLTW);
 
 				// Erode
-				if (sim->elements[rt].Properties & PROP_WATER
-						&& RNG::Ref().chance(1, 2000) &&
+				if (SimulationData::CRef().elements[rt].Properties & PROP_WATER
+						&& sim->rng.chance(1, 2000) &&
 						(fabs(parts[ID(r)].vy) + fabs(parts[ID(r)].vx) > 0.1f)) {
 					sim->kill_part(i);
 					return 1;
 				}
 				
 				// Chance to rust randomly from O2
-				else if ((rt == PT_O2) && RNG::Ref().chance(1, 5000)) {
+				else if ((rt == PT_O2) && sim->rng.chance(1, 5000)) {
 					sim->part_change_type(i, x, y, PT_BMTL);
 					return 1;
 				}

@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"
@@ -32,8 +32,8 @@ public:
 	ConfigPoweredWindow(ConfigTool *tool_, Simulation *sim_, ui::Point partpos);
     void OnDraw() override {
         Graphics * g = GetGraphics();
-        g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-        g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+        g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+        g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
     }
 	void DoMouseUp(int x, int y, unsigned button) override {
         ui::Window::DoMouseUp(x, y, button);
@@ -77,7 +77,7 @@ ConfigPoweredWindow::ConfigPoweredWindow(ConfigTool * tool_, Simulation * sim_, 
 	int pr = sim->pmap[pos.Y][pos.X];
 	pid = ID(pr);
 
-	messageLabel = make_left_label(ui::Point(4, 5), ui::Point(Size.X - 8, 15), "Config " + sim->elements[TYP(pr)].Name +
+	messageLabel = make_left_label(ui::Point(4, 5), ui::Point(Size.X - 8, 15), "Config " + SimulationData::CRef().elements[TYP(pr)].Name +
         (TYP(pr) == PT_DLAY ? " (Delay in C)" : String("")));
 	messageLabel->SetTextColour(style::Colour::InformationTitle);
 	AddComponent(messageLabel);
@@ -88,7 +88,7 @@ ConfigPoweredWindow::ConfigPoweredWindow(ConfigTool * tool_, Simulation * sim_, 
 
     if (TYP(pr) == PT_PVOD) {
         ctype_or_temp = make_left_textbox(ui::Point(4, 24), ui::Point(Size.X - 8, 16), "", "NONE");
-        String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+        String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
         ctype_or_temp->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
         ELEMENT_INPUT(ctype_or_temp, ctype_val)
         AddComponent(ctype_or_temp);
@@ -120,18 +120,14 @@ ConfigPoweredWindow::ConfigPoweredWindow(ConfigTool * tool_, Simulation * sim_, 
 	// Rest of window
 	ui::Button * okayButton = make_center_button(ui::Point(Size.X / 2, Size.Y-16), ui::Point(Size.X / 2, 16), "OK");
 	okayButton->SetActionCallback({ [this] {
-        PropertyValue value;
         if (sim->parts[pid].type != PT_HSWC && sim->parts[pid].type != PT_PVOD) {
-            value.Float = temp_val;
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, temp), value, StructProperty::Float);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TEMP, temp_val });
         }
         else if (sim->parts[pid].type == PT_PVOD) {
-            value.Integer = ctype_val;
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, ctype), value, StructProperty::Integer);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_CTYPE, ctype_val });
         }
         if (mode) {
-            value.Integer = mode->GetOption().second;
-            sim->flood_prop(pos.X, pos.Y, offsetof(Particle, tmp), value, StructProperty::Integer);
+            sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TMP, mode->GetOption().second });
         }
         
 		CloseActiveWindow();

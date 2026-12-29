@@ -93,9 +93,7 @@ static int update(UPDATE_FUNC_ARGS) {
 							if (BOUNDS_CHECK && (rx || ry)) {
 								r2 = pmap[y + ry][x + rx];
 								if (r2 && TYP(r2) == PT_FILT) {
-									PropertyValue value;
-									value.Integer = parts[ID(r)].ctype;
-									sim->flood_prop(parts[ID(r2)].x, parts[ID(r2)].y, offsetof(Particle, ctype), value, StructProperty::Integer);
+									sim->flood_prop((int)parts[ID(r2)].x, (int)parts[ID(r2)].y, AccessProperty{ FIELD_CTYPE, parts[ID(r)].ctype });
 									break;
 								}
 							}

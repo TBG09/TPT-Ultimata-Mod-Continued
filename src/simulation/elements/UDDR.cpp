@@ -67,7 +67,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		for (ry = -1; ry < 2; ++ry)
 			if (BOUNDS_CHECK && (rx || ry)) {
 				r = pmap[y + ry][x + rx];
-				if (!r && parts[i].tmp2 > 0 && RNG::Ref().chance(1, 50)) {
+				if (!r && parts[i].tmp2 > 0 && sim->rng.chance(1, 50)) {
 					sim->create_part(-1, x + rx, y + ry, PT_MILK);
 					parts[i].tmp2 -= 50;
 					if (parts[i].tmp2 < 0)

@@ -1,4 +1,5 @@
 #include "simulation/ElementCommon.h"
+#include "simulation/orbitalparts.h"
 
 static int update(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
@@ -73,16 +74,12 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Turn on
 				if (rt == PT_SPRK && parts[ID(r)].ctype == PT_PSCN) {
-					PropertyValue value;
-					value.Integer = 10;
-					sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+					sim->flood_prop((int)parts[i].x, (int)parts[i].y, AccessProperty{ FIELD_TMP2, 10 });
 				}
 
 				// Turn off
 				if (rt == PT_SPRK && parts[ID(r)].ctype == PT_NSCN) {
-					PropertyValue value;
-					value.Integer = 0;
-					sim->flood_prop(parts[i].x, parts[i].y, offsetof(Particle, tmp2), value, StructProperty::Integer);
+					sim->flood_prop((int)parts[i].x, (int)parts[i].y, AccessProperty{ FIELD_TMP2, 0 });
 				}
 			}
 
@@ -90,25 +87,25 @@ static int update(UPDATE_FUNC_ARGS) {
 	// Stolen from PRTI
 	int orbd[4] = {0, 0, 0, 0};	// Orbital distances
 	int orbl[4] = {0, 0, 0, 0};	// Orbital locations
-	if (!sim->parts[i].life) parts[i].life = RNG::Ref().gen();
-	if (!sim->parts[i].ctype) parts[i].ctype = RNG::Ref().gen();
-	sim->orbitalparts_get(parts[i].life, parts[i].ctype, orbd, orbl);
+	if (!sim->parts[i].life) parts[i].life = sim->rng.gen();
+	if (!sim->parts[i].ctype) parts[i].ctype = sim->rng.gen();
+	orbitalparts_get(parts[i].life, parts[i].ctype, orbd, orbl);
 	for (int r = 0; r < 4; r++) {
 		if (orbd[r]>1) {
 			orbd[r] -= 12;
 			if (orbd[r]<1) {
-				orbd[r] = RNG::Ref().between(128, 255);
-				orbl[r] = RNG::Ref().between(0, 254);
+				orbd[r] = sim->rng.between(128, 255);
+				orbl[r] = sim->rng.between(0, 254);
 			} else {
 				orbl[r] += 2;
 				orbl[r] = orbl[r]%255;
 			}
 		} else {
-			orbd[r] = RNG::Ref().between(128, 255);
-			orbl[r] = RNG::Ref().between(0, 254);
+			orbd[r] = sim->rng.between(128, 255);
+			orbl[r] = sim->rng.between(0, 254);
 		}
 	}
-	sim->orbitalparts_set(&parts[i].life, &parts[i].ctype, orbd, orbl);
+	orbitalparts_set(&parts[i].life, &parts[i].ctype, orbd, orbl);
 	return 0;
 }
 

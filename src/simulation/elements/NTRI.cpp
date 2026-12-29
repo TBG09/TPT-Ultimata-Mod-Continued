@@ -61,7 +61,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		// Detonate DEUT
 		else if (rt == PT_DEUT) {
 			unsigned int pressureFactor = 3 + (int)sim->pv[y / CELL][x / CELL];
-			if (RNG::Ref().chance(pressureFactor + 1 + (parts[ID(r)].life / 100), 1000)) {
+			if (sim->rng.chance(pressureFactor + 1 + (parts[ID(r)].life / 100), 1000)) {
 				DeutExplosion(sim, parts[ID(r)].life, x, y,
 					restrict_flt(parts[ID(r)].temp + parts[ID(r)].life * 500.0f, MIN_TEMP, MAX_TEMP), PT_NTRI);
 				sim->kill_part(ID(r));
@@ -91,7 +91,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Glow if inside another element
-	if (ren->sim->pmap[ny][nx]) {
+	if (gfctx.sim->pmap[ny][nx]) {
 		*firer = *colr;
 		*fireg = *colg;
 		*fireb = *colb;
@@ -112,10 +112,10 @@ static int DeutExplosion(Simulation * sim, int n, int x, int y, float temp, int 
 		int i = sim->create_part(-3, x, y, t);
 		if (i >= 0)
 			sim->parts[i].temp = temp;
-		else if (sim->pfree < 0)
+		else
 			break;
 	}
 	sim->pv[y / CELL][x / CELL] += (6.0f * CFDS) * n;
-	sim->gravmap[(y / CELL) * (XRES / CELL) + (x / CELL)] = 20.0f;
+	sim->gravIn.mass[Vec2{ x, y } / CELL] = 20.0f;
 	return 0;
 }

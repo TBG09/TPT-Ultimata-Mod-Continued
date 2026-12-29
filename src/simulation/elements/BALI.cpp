@@ -5,7 +5,7 @@
 static int update(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
 static void Element_BALI_create(ELEMENT_CREATE_FUNC_ARGS);
-void Element_EXFN_draw_glowy_pixel(Renderer *ren, int nx, int ny, int colr, int colg, int colb, int cola);
+void Element_EXFN_draw_glowy_pixel(const RendererSettings *ren, int nx, int ny, int colr, int colg, int colb, int cola);
 
 // SPOILERS
 // Do not read this element code unless
@@ -105,11 +105,11 @@ void Element::Element_BALI() {
 }
 
 void Element_BALI_create(ELEMENT_CREATE_FUNC_ARGS) {
-	sim->parts[i].tmp = RNG::Ref().between(600, 4999);
-	sim->parts[i].life = RNG::Ref().between(380, 625);
+	sim->parts[i].tmp = sim->rng.between(600, 4999);
+	sim->parts[i].life = sim->rng.between(380, 625);
 
 	// Random ctype to destroy
-	sim->parts[i].ctype = BALI_DATA::DEFAULT_CTYPES[RNG::Ref().between(0, BALI_DATA::NUM_DEFAULT_CTYPES)];
+	sim->parts[i].ctype = BALI_DATA::DEFAULT_CTYPES[sim->rng.between(0, BALI_DATA::NUM_DEFAULT_CTYPES)];
 }
 
 static int update(UPDATE_FUNC_ARGS) {
@@ -127,7 +127,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	}
 
 	int r, rx, ry;
-	float randInt = RNG::Ref().uniform01();
+	float randInt = sim->rng.uniform01();
 
 	parts[i].tmp--;
 	if (parts[i].tmp <= 0 || parts[i].life <= 0) {
@@ -162,7 +162,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 		}
 
-		if (parts[i].tmp2 && RNG::Ref().chance(1, 50)) // Turn to ash
+		if (parts[i].tmp2 && sim->rng.chance(1, 50)) // Turn to ash
 			sim->part_change_type(i, parts[i].x, parts[i].y, PT_BCOL);
 		else  // Actual BALI disappears
 			sim->kill_part(i);
@@ -183,7 +183,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					if (TYP(r) == PT_ELEC)
 						parts[i].life++;
 					else if (TYP(r) == PT_LIGH || TYP(r) == PT_THDR)
-						parts[i].life += RNG::Ref().between(380, 600);
+						parts[i].life += sim->rng.between(380, 600);
 
 					// BALI absorbs other BALI only if this has more energy
 					if (TYP(r) == PT_BALI && parts[i].life >= parts[ID(r)].life) {
@@ -194,7 +194,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 					// Randomly spark elements if there are
 					if (randInt < 0.05f) {
-						if (sim->elements[TYP(r)].Properties & PROP_CONDUCTS) {
+						if (SimulationData::CRef().elements[TYP(r)].Properties & PROP_CONDUCTS) {
 							parts[i].life -= 10;
 							parts[ID(r)].life = 4;
 							parts[ID(r)].ctype = TYP(r);
@@ -221,21 +221,22 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 
 	// Set current color
 	BALI_DATA::findBoundary(cpart->life, *colr, *colg, *colb, *cola);
+	int x = (int)(cpart->x + 0.5f), y = (int)(cpart->y + 0.5f);
 	int rx, ry, r;
 
 	// Radius of inner circle, pulsates between 3 and 5
-	int FOUR_RADIUS = 4 + sin(ren->sim->timer / 100.0f);
+	int FOUR_RADIUS = 4 + sin(gfctx.sim->timer / 100.0f);
 	FOUR_RADIUS *= FOUR_RADIUS;
 
 	for (rx = -6; rx <= 6; ++rx)
 	for (ry = -6; ry <= 6; ++ry)
 		if (BOUNDS_CHECK) {
 			r = rx * rx + ry * ry;
-			r *= (1 + 1.5f * RNG::Ref().uniform01());
+			r *= (1 + 1.5f * gfctx.rng.uniform01());
 			if (r <= FOUR_RADIUS) // Radius 4, pulsates. White glow inside
-				Element_EXFN_draw_glowy_pixel(ren, cpart->x + rx, cpart->y + ry, 255, 255, 255, *cola);
+				Element_EXFN_draw_glowy_pixel(gfctx.ren, cpart->x + rx, cpart->y + ry, 255, 255, 255, *cola);
 			else if (r <= 36) // Radius 6, outer glow (colored)
-				Element_EXFN_draw_glowy_pixel(ren, cpart->x + rx, cpart->y + ry, *colr, *colg, *colb, *cola);
+				Element_EXFN_draw_glowy_pixel(gfctx.ren, cpart->x + rx, cpart->y + ry, *colr, *colg, *colb, *cola);
 		}
 
 	// Actual middle particle is invisible, make it white to blend in if its white

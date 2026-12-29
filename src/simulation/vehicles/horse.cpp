@@ -2,6 +2,7 @@
 #include "simulation/vehicles/horse.h"
 
 #include "simulation/FixedUtils.h"
+#include "simulation/SimulationData.h"
 
 const int NECK_RADIUS = 9;
 const int NOSE_RADIUS = 4;
@@ -28,8 +29,8 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
      * (Rotated and flipped depending on variables)
      */
 
-	float bodyAngle = FROM_FIXED(cpart->tmp3, ren->sim->elements[PT_HRSE].FixedMultiplier);
-	float neckAngle = FROM_FIXED(cpart->tmp4, ren->sim->elements[PT_HRSE].FixedMultiplier);
+	float bodyAngle = FROM_FIXED(cpart->tmp3, SimulationData::CRef().elements[PT_HRSE].FixedMultiplier);
+	float neckAngle = FROM_FIXED(cpart->tmp4, SimulationData::CRef().elements[PT_HRSE].FixedMultiplier);
 
     // Main body (a stick). Right part is smaller to account for neck
     int leftx = -Horse.width / 2,
@@ -42,7 +43,7 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
     int leftx_rot = leftx, lefty_rot = lefty, rightx_rot = rightx, righty_rot = righty;
     rotate(leftx_rot, lefty_rot, bodyAngle);
     rotate(rightx_rot, righty_rot, bodyAngle);
-    ren->draw_line(cpart->x + leftx_rot, cpart->y + lefty_rot, cpart->x + rightx_rot, cpart->y + righty_rot, 255, 255, 255, 255);
+    ren->DrawLine({ int(cpart->x) + leftx_rot, int(cpart->y) + lefty_rot }, { int(cpart->x) + rightx_rot, int(cpart->y) + righty_rot }, RGB(255, 255, 255));
 
     // Neck, goes from right upwards
     int flip = cpart->tmp & 2 ? -1 : 1;
@@ -50,13 +51,13 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
     int necky = righty + NECK_RADIUS * sin(neckAngle);
     int neckx_rot = neckx, necky_rot = necky;
     rotate(neckx_rot, necky_rot, bodyAngle);
-    ren->draw_line(cpart->x + rightx_rot, cpart->y + righty_rot, cpart->x + neckx_rot, cpart->y + necky_rot, 255, 255, 255, 255);
+    ren->DrawLine({ int(cpart->x) + rightx_rot, int(cpart->y) + righty_rot }, { int(cpart->x) + neckx_rot, int(cpart->y) + necky_rot }, RGB(255, 255, 255));
 
     // The nose (snout? face?) of the horse, 90 deg offset from neck
     int nosex = neckx + flip * NOSE_RADIUS * cos(neckAngle + PI / 2);
     int nosey = necky + NOSE_RADIUS * sin(neckAngle + PI / 2);
     rotate(nosex, nosey, bodyAngle);
-    ren->draw_line(cpart->x + nosex, cpart->y + nosey, cpart->x + neckx_rot, cpart->y + necky_rot, 255, 255, 255, 255);
+    ren->DrawLine({ int(cpart->x) + nosex, int(cpart->y) + nosey }, { int(cpart->x) + neckx_rot, int(cpart->y) + necky_rot }, RGB(255, 255, 255));
 
     // Tail, gets straighter the faster the horse goes
     float speed = sqrt(vx * vx + vy * vy);
@@ -64,7 +65,7 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
     int tailx = leftx - flip * TAIL_RADIUS * cos(tail_theta),
         taily = lefty - TAIL_RADIUS * sin(tail_theta);
     rotate(tailx, taily, bodyAngle);
-    ren->draw_line(cpart->x + leftx_rot, cpart->y + lefty_rot, cpart->x + tailx, cpart->y + taily, 255, 255, 255, 255);
+    ren->DrawLine({ int(cpart->x) + leftx_rot, int(cpart->y) + lefty_rot }, { int(cpart->x) + tailx, int(cpart->y) + taily }, RGB(255, 255, 255));
 
     // Legs depend on speed
     if (fabs(cpart->vx) < 0.4f && fabs(cpart->vy) < 0.4f) { // Idle animation
@@ -79,12 +80,12 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
         }
         rotate(leg1x, leg1y, bodyAngle);
         rotate(leg2x, leg2y, bodyAngle);
-        ren->draw_line(cpart->x + leg1x, cpart->y + leg1y, cpart->x + leftx_rot, cpart->y + lefty_rot, 255, 255, 255, 255);
-        ren->draw_line(cpart->x + leg2x, cpart->y + leg2y, cpart->x + rightx_rot, cpart->y + righty_rot, 255, 255, 255, 255);
+        ren->DrawLine({ int(cpart->x) + leg1x, int(cpart->y) + leg1y }, { int(cpart->x) + leftx_rot, int(cpart->y) + lefty_rot }, RGB(255, 255, 255));
+        ren->DrawLine({ int(cpart->x) + leg2x, int(cpart->y) + leg2y }, { int(cpart->x) + rightx_rot, int(cpart->y) + righty_rot }, RGB(255, 255, 255));
 
         // Neigh
         if (ren->sim->timer % 1000 < 200)
-            ren->drawtext(cpart->x - 20, cpart->y - 10, "*neigh*", 255, 255, 255, 200);
+            ren->BlendText({ int(cpart->x) - 20, int(cpart->y) - 10 }, "*neigh*", RGBA(255, 255, 255, 200));
     }
     else { // Advanced galloping :D
         /**
@@ -107,21 +108,20 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
             int kneey = joint1y + Horse.height / 3 * sin(knee_rotation);
             int kneex_rot = kneex, kneey_rot = kneey;
             rotate(kneex_rot, kneey_rot, bodyAngle);
-            ren->draw_line(cpart->x + joint1x_rot, cpart->y + joint1y_rot, cpart->x + kneex_rot, cpart->y + kneey_rot, 255, 255, 255, 255);
+            ren->DrawLine({ int(cpart->x) + joint1x_rot, int(cpart->y) + joint1y_rot }, { int(cpart->x) + kneex_rot, int(cpart->y) + kneey_rot }, RGB(255, 255, 255));
 
             // Foot
             float foot_rotation = sin(gallop_phase / GALLOP_PHASE_FREQ) * (PI / 4) + (PI / 4);
             int footx = kneex + Horse.height / 3 * cos(knee_rotation + foot_rotation) * flip;
             int footy = kneey + Horse.height / 3 * sin(knee_rotation + foot_rotation);
             rotate(footx, footy, bodyAngle);
-            ren->draw_line(cpart->x + footx, cpart->y + footy, cpart->x + kneex_rot, cpart->y + kneey_rot, 255, 255, 255, 255);
+            ren->DrawLine({ int(cpart->x) + footx, int(cpart->y) + footy }, { int(cpart->x) + kneex_rot, int(cpart->y) + kneey_rot }, RGB(255, 255, 255));
         }
     }
 
     // Something is riding
     if (cpart->tmp2 > 0) {
-        int color = ren->sim->elements[cpart->ctype || PT_DUST].Colour;
-        int r = PIXR(color), g = PIXG(color), b = PIXB(color);
+        auto color = SimulationData::CRef().elements[cpart->ctype || PT_DUST].Colour;
         int head_dx = 0, head_dy = STKM_HEAD_DY;
         int neck_dx = 0, neck_dy = STKM_HEAD_DY + 2;
         int foot1_dx = -1, foot1_dy = -STKM_HEAD_DY;
@@ -133,22 +133,22 @@ void draw_horse(Renderer *ren, Particle *cpart, float vx, float vy) {
         rotate(foot2_dy, foot2_dy, bodyAngle);
 
         // Draw legs
-        ren->draw_line(cpart->x + neck_dx, cpart->y + neck_dy, cpart->x + foot1_dx, cpart->y + foot1_dy, 255, 255, 255, 255);
-        ren->draw_line(cpart->x + neck_dx, cpart->y + neck_dy, cpart->x + foot2_dx, cpart->y + foot2_dy, 255, 255, 255, 255);
+        ren->DrawLine({ int(cpart->x) + neck_dx, int(cpart->y) + neck_dy }, { int(cpart->x) + foot1_dx, int(cpart->y) + foot1_dy }, RGB(255, 255, 255));
+        ren->DrawLine({ int(cpart->x) + neck_dx, int(cpart->y) + neck_dy }, { int(cpart->x) + foot2_dx, int(cpart->y) + foot2_dy }, RGB(255, 255, 255));
 
         // STKM is riding
         if (cpart->tmp2 == 1 || cpart->tmp2 == 2) {
-            ren->draw_line(cpart->x + head_dx - 2, cpart->y + head_dy - 2, cpart->x + head_dx + 2, cpart->y + head_dy - 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx - 2, cpart->y + head_dy + 2, cpart->x + head_dx + 2, cpart->y + head_dy + 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx - 2, cpart->y + head_dy + 2, cpart->x + head_dx - 2, cpart->y + head_dy - 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx + 2, cpart->y + head_dy + 2, cpart->x + head_dx + 2, cpart->y + head_dy - 2, r, g, b, 255);
+            ren->DrawLine({ int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy - 2 }, { int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy - 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy + 2 }, { int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy + 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy + 2 }, { int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy - 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy + 2 }, { int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy - 2 }, color);
         }
         // FIGH is riding
         else if (cpart->tmp2 > 2) {
-            ren->draw_line(cpart->x + head_dx - 2, cpart->y + head_dy, cpart->x + head_dx, cpart->y + head_dy + 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx - 2, cpart->y + head_dy, cpart->x + head_dx, cpart->y + head_dy - 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx + 2, cpart->y + head_dy, cpart->x + head_dx, cpart->y + head_dy + 2, r, g, b, 255);
-            ren->draw_line(cpart->x + head_dx + 2, cpart->y + head_dy, cpart->x + head_dx, cpart->y + head_dy - 2, r, g, b, 255);
+            ren->DrawLine({ int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy }, { int(cpart->x) + head_dx, int(cpart->y) + head_dy + 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx - 2, int(cpart->y) + head_dy }, { int(cpart->x) + head_dx, int(cpart->y) + head_dy - 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy }, { int(cpart->x) + head_dx, int(cpart->y) + head_dy + 2 }, color);
+            ren->DrawLine({ int(cpart->x) + head_dx + 2, int(cpart->y) + head_dy }, { int(cpart->x) + head_dx, int(cpart->y) + head_dy - 2 }, color);
         }
     }
     return;

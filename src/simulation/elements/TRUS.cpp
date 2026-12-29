@@ -45,7 +45,7 @@ void Element::Element_TRUS() {
 }
 
 static int update(UPDATE_FUNC_ARGS) {
-	if (parts[i].temp > sim->elements[PT_TRUS].HighTemperature - 200.0f && RNG::Ref().chance(1, 500)) {
+	if (parts[i].temp > SimulationData::CRef().elements[PT_TRUS].HighTemperature - 200.0f && sim->rng.chance(1, 500)) {
 		sim->part_change_type(i, x, y, PT_LAVA);
 		parts[i].ctype = PT_METL;
 		return 1;

@@ -47,11 +47,14 @@ class Renderer : private RendererSettings, public RasterDrawMethods<Renderer>
 	unsigned char fire_g[YCELLS][XCELLS];
 	unsigned char fire_b[YCELLS][XCELLS];
 	unsigned int fire_alpha[CELL*3][CELL*3];
+
+public:
 	bool timeDilationFieldEnabled = false;
 	bool magneticFieldEnabled = false;
 	bool electricFieldEnabled = false;
 	bool stressFieldEnabled = false;
 
+private:
 	void DrawBlob(Vec2<int> pos, RGB colour);
 	void DrawWalls();
 	void DrawSigns();

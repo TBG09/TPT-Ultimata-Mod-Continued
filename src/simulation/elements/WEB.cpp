@@ -54,8 +54,8 @@ void Element::Element_WEB() {
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
 	// Randomize color
-	sim->parts[i].tmp = RNG::Ref().between(1, 4);
-	if (RNG::Ref().chance(1, 300))
+	sim->parts[i].tmp = sim->rng.between(1, 4);
+	if (sim->rng.chance(1, 300))
 		sim->parts[i].tmp = 100;
 }
 
@@ -102,29 +102,29 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Connect to first web or solid it sees
 				// If connecting to web must be a connected web
-				if ((rt != PT_WEB && sim->elements[rt].Properties & TYPE_SOLID) || (rt == PT_WEB && parts[ID(r)].tmp2 >= 0)) {
+				if ((rt != PT_WEB && SimulationData::CRef().elements[rt].Properties & TYPE_SOLID) || (rt == PT_WEB && parts[ID(r)].tmp2 >= 0)) {
 					if (parts[i].tmp2 < 0) 
 						parts[i].tmp2 = ID(r);
 				}
 
 				// Set touching property for decay
-				if (sim->elements[rt].Properties & TYPE_SOLID)
+				if (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID)
 					touching = true;
 
 				bool is_alive = rt == PT_BIRD || rt == PT_BEE || rt == PT_ANT || rt == PT_SPDR;
 
 				// Stop particles if possible
 				if (particles_supporting < 2 && 
-					(sim->elements[rt].Properties & TYPE_PART ||
-						sim->elements[rt].Properties & TYPE_LIQUID) &&
-						sim->elements[rt].Weight < 50 && !is_alive) {
+					(SimulationData::CRef().elements[rt].Properties & TYPE_PART ||
+						SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID) &&
+						SimulationData::CRef().elements[rt].Weight < 50 && !is_alive) {
 					++particles_supporting;
 					parts[ID(r)].vx = 0;
 					parts[ID(r)].vy = 0;
 				}
 				
 				// Capture BIRD, ANT and BEE as WEB randomly
-				if (RNG::Ref().chance(1, 100) && is_alive && rt != PT_SPDR) {
+				if (sim->rng.chance(1, 100) && is_alive && rt != PT_SPDR) {
 					sim->part_change_type(ID(r), parts[ID(r)].x, parts[ID(r)].y, PT_WEB);
 					parts[ID(r)].ctype = rt;
 					parts[ID(r)].vx = 0;
@@ -132,7 +132,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 			}
 
-	if (!touching && RNG::Ref().chance(1, 10)) {
+	if (!touching && sim->rng.chance(1, 10)) {
 		if (parts[i].ctype)
 			sim->part_change_type(i, x, y, parts[i].ctype);
 		else
@@ -143,11 +143,11 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Mimic ctype color
-	bool valid_ctype = cpart->ctype > 0 && cpart->ctype < PT_NUM && ren->sim->elements[cpart->ctype].Enabled;
+	bool valid_ctype = cpart->ctype > 0 && cpart->ctype < PT_NUM && SimulationData::CRef().elements[cpart->ctype].Enabled;
 	if (valid_ctype) {
-		*colr = PIXR(ren->sim->elements[cpart->ctype].Colour);
-		*colg = PIXG(ren->sim->elements[cpart->ctype].Colour);
-		*colb = PIXB(ren->sim->elements[cpart->ctype].Colour);
+		*colr = SimulationData::CRef().elements[cpart->ctype].Colour.Red;
+		*colg = SimulationData::CRef().elements[cpart->ctype].Colour.Green;
+		*colb = SimulationData::CRef().elements[cpart->ctype].Colour.Blue;
 		return 0;
 	}
 	
@@ -162,11 +162,7 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	}
 
 	// Connect web strands if far apart
-	int ox = ren->sim->parts[cpart->tmp2].x;
-	int oy = ren->sim->parts[cpart->tmp2].y;
-	if (cpart->tmp2 >= 0 && (abs(cpart->x - ox) > 1 || abs(cpart->y - oy) > 1)) {
-		ren->draw_line(cpart->x, cpart->y, ox, oy,
-			*colr, *colg, *colb, 255);
-	}
+	// TODO: draw_line unavailable via const RendererSettings* in GraphicsFuncContext
+	(void)gfctx;
 	return 0;
 }

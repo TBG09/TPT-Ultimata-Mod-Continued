@@ -1,6 +1,7 @@
 #ifndef STASIS_H
 #define STASIS_H
 #include "Config.h"
+#include "SimulationConfig.h"
 
 class Simulation;
 

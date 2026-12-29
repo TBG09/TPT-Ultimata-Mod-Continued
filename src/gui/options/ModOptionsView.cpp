@@ -5,13 +5,12 @@
 #include <cstring>
 
 #include <cstdio>
-#ifdef WIN
+#if defined(_WIN32) || defined(WIN)
 #include <direct.h>
 #define getcwd _getcwd
 #else
 #include <unistd.h>
 #endif
-#include "SDLCompat.h"
 
 #include "gui/Style.h"
 #include "gui/interface/Button.h"
@@ -42,7 +41,7 @@ ModOptionsView::ModOptionsView() { // Originally 320, 340
 		virtual ~Separator(){}
 
 		void Draw(const ui::Point& screenPos) override {
-			GetGraphics()->drawrect(screenPos.X, screenPos.Y, Size.X, Size.Y, 255, 255, 255, 180);
+			GetGraphics()->BlendRect(RectSized(screenPos, Size), RGBA(255, 255, 255, 180));
 		}		
 	};
 	
@@ -161,7 +160,7 @@ ModOptionsView::ModOptionsView() { // Originally 320, 340
 	currentY += 20;
 	drawingFrqLimit = new ui::DropDown(ui::Point(Size.X-95, currentY), ui::Point(80, 16));
 	scrollPanel->AddChild(drawingFrqLimit);
-	int max = ui::Engine::Ref().GetMaxDrawingFrequencyLimit();
+	int max = ui::Engine::Ref().GetEffectiveDrawCap().value_or(60);
 	drawingFrqLimit->AddOption(std::pair<String, int>(String::Build("Auto (", max, ")"), max));
 	if (max > 120) drawingFrqLimit->AddOption(std::pair<String, int>("240 Hz", 240));
 	if (max > 60)  drawingFrqLimit->AddOption(std::pair<String, int>("120 Hz", 120));

@@ -91,8 +91,8 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// Just cooled, set crystal growth state
 	if (parts[i].ctype == 0 && parts[i].tmp == 0) {
-		parts[i].tmp = RNG::Ref().chance(1, 30) ? RNG::Ref().between(2, 14) : 1; // 1 / 30 chance to be a grow start location
-		parts[i].tmp4 = BSMH_COLORS[RNG::Ref().between(0, BSMH_COLORS.size() - 1)];
+		parts[i].tmp = sim->rng.chance(1, 30) ? sim->rng.between(2, 14) : 1; // 1 / 30 chance to be a grow start location
+		parts[i].tmp4 = BSMH_COLORS[sim->rng.between(0, BSMH_COLORS.size() - 1)];
 	}
 
 	// Grow crystal if hot enough and less than max size (20)
@@ -119,8 +119,8 @@ static int update(UPDATE_FUNC_ARGS) {
 		}
 		parts[i].tmp2++;
 
-		if (RNG::Ref().chance(1, 3)) // Randomly change color again
-			parts[i].tmp4 = BSMH_COLORS[RNG::Ref().between(0, BSMH_COLORS.size() - 1)];
+		if (sim->rng.chance(1, 3)) // Randomly change color again
+			parts[i].tmp4 = BSMH_COLORS[sim->rng.between(0, BSMH_COLORS.size() - 1)];
 	}
 
 	return 0;

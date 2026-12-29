@@ -70,7 +70,7 @@ void Element_RDMD_create(ELEMENT_CREATE_FUNC_ARGS) {
 		t1++;
 	
 	// Set seed value
-	sim->parts[i].tmp3 = TO_FIXED_E((t1 * 55) % 255 / 255.0f, PT_RDMD);
+	sim->parts[i].tmp3 = TO_FIXED((t1 * 55) % 255 / 255.0f, SimulationData::CRef().elements[PT_RDMD].FixedMultiplier);
 }
 
 static int update(UPDATE_FUNC_ARGS) {
@@ -98,10 +98,10 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (BOUNDS_CHECK && (rx || ry)) {
 				r = pmap[y + ry][x + rx];
 				if (!r) {
-					if (on_fire && RNG::Ref().chance(1, 10)) {
+					if (on_fire && sim->rng.chance(1, 10)) {
 						int ni = sim->create_part(-1, x + rx, y + ry, PT_FIRE);
 						if (ni > -1) {
-							parts[ni].life = RNG::Ref().between(0, 50);
+							parts[ni].life = sim->rng.between(0, 50);
 							parts[ni].temp = parts[i].temp + 100.0f;
 						}
 					}
@@ -109,14 +109,14 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 				rt = TYP(r);
 
-				if ((rt == PT_FIRE || rt == PT_PLSM || rt == PT_LAVA) && parts[i].life == 0 && RNG::Ref().chance(1, 30))
-					parts[i].life = RNG::Ref().between(50, 850);
+				if ((rt == PT_FIRE || rt == PT_PLSM || rt == PT_LAVA) && parts[i].life == 0 && sim->rng.chance(1, 30))
+					parts[i].life = sim->rng.between(50, 850);
 			}
 	return 0;
 }
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	float seed = FROM_FIXED(cpart->tmp3, ren->sim->elements[PT_RDMD].FixedMultiplier);
+	float seed = FROM_FIXED(cpart->tmp3, SimulationData::CRef().elements[PT_RDMD].FixedMultiplier);
 	*colr *= 0.8 + 0.2 * seed;
 	*colg *= 0.8 + 0.2 * seed;
 	*colb *= 0.9 + 0.1 * seed;

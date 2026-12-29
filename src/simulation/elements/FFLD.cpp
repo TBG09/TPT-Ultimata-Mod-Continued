@@ -64,9 +64,9 @@ static int update(UPDATE_FUNC_ARGS) {
 	 *   7: Stasis field
 	 */
 	if (parts[i].tmp2 == 4) // Repel with gravity
-		sim->gravmap[(y / CELL) * (XRES / CELL) + (x / CELL)] = -3.0f;
+		sim->gravIn.mass[Vec2{ x, y } / CELL] = -3.0f;
 	else // Negate local gravity
-		sim->gravmap[(y / CELL) * (XRES / CELL) + (x / CELL)] = 0;
+		sim->gravIn.mass[Vec2{ x, y } / CELL] = 0;
 	parts[i].vx = parts[i].vy = 0;
 
 	int r, rx, ry;
@@ -125,10 +125,10 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Force fields are a random blue-white glow
-	int value = RNG::Ref().between(0, 100) + 90;
+	int value = gfctx.rng.between(0, 100) + 90;
 	*colr = value;
 	*colg = value;
-	*colb = RNG::Ref().between(0, 55) + 200;
+	*colb = gfctx.rng.between(0, 55) + 200;
 
 	*firea = 55;
 	*firer = *colr;

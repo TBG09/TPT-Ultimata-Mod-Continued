@@ -1,5 +1,5 @@
 #include "Brush.h"
-#include "client/Client.h"
+#include "prefs/GlobalPrefs.h"
 #include "graphics/Graphics.h"
 
 void Brush::InitBitmap()
@@ -119,7 +119,7 @@ void Brush::RenderPoint(Graphics *g, ui::Point position) const
 	// Hollow indicator
 	if (isHollow)
 	{
-		bool shouldHideHUD = Client::Ref().GetPrefBool("autoHideHUD", false) && position.Y < 100;
+		bool shouldHideHUD = GlobalPrefs::Ref().Get("autoHideHUD", false) && position.Y < 100;
 		int alpha = shouldHideHUD ? position.Y * 2 : 255;
 
 		g->BlendFilledRect(RectSized(Vec2{ 12, 41 }, Vec2{ Graphics::TextSize("[HOLLOW BRUSH]").X + 8, 15 }), RGBA(0, 0, 0, int(alpha * 0.5f)));

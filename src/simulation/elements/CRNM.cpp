@@ -59,7 +59,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		sim->pv[y / CELL][x / CELL] += 20.0f;
 		for (int rx = -1; rx <= 1; ++rx)
 		for (int ry = -1; ry <= 1; ++ry)
-			if (rx || ry) sim->create_part(-1, x + rx, y + ry, RNG::Ref().chance(1, 2) ? PT_PLSM : PT_DFLM);
+			if (rx || ry) sim->create_part(-1, x + rx, y + ry, sim->rng.chance(1, 2) ? PT_PLSM : PT_DFLM);
 		++parts[i].life;
 	}
 	if (parts[i].life > 10) {

@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"
@@ -41,8 +41,8 @@ public:
     void DoDraw() override;
     void OnDraw() override {
         Graphics * g = GetGraphics();
-        g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-        g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+        g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+        g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
     }
 	void DoMouseUp(int x, int y, unsigned button) override {
         ui::Window::DoMouseUp(x, y, button);
@@ -86,7 +86,7 @@ ConfigDetectorWindow::ConfigDetectorWindow(ConfigTool * tool_, Simulation * sim_
     if (TYP(pr) == PT_DTEC) {
         ctype_val = sim->parts[pid].ctype;
         ctype_or_temp = make_left_textbox(ui::Point(4, 24), ui::Point(Size.X - 8, 16), "", "NONE");
-        String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+        String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
         ctype_or_temp->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
         ELEMENT_INPUT(ctype_or_temp, ctype_val)
     }
@@ -183,9 +183,9 @@ void ConfigDetectorWindow::DoMouseDown(int x, int y, unsigned button) {
 void ConfigDetectorWindow::DoDraw()  {
     ui::Window::DoDraw();
     Graphics * g = GetGraphics();
-    g->fillrect(pos.X - distance_val, pos.Y - distance_val, distance_val * 2 + 1, distance_val * 2 + 1,
-        0, 255, 100, 150);
+    g->BlendFilledRect(RectSized<int>({ pos.X - distance_val, pos.Y - distance_val }, { distance_val * 2 + 1, distance_val * 2 + 1 }),
+        RGBA(0, 255, 100, 150));
 
-    g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-    g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+    g->DrawFilledRect(RectSized<int>({ XRES, 0 }, { WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+    g->DrawFilledRect(RectSized<int>({ 0, YRES - 1 }, { WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
 }

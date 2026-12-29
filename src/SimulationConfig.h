@@ -40,7 +40,7 @@ constexpr float AIR_VADV   = 0.3f;
 constexpr float AIR_VLOSS  = 0.999f;
 constexpr float AIR_PLOSS  = 0.9999f;
 
-constexpr int NGOL = 24;
+constexpr int NGOL = 38;
 
 enum DefaultBrushes
 {

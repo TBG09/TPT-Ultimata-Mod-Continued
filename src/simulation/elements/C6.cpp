@@ -51,13 +51,13 @@ static int update(UPDATE_FUNC_ARGS) {
 		if (BOUNDS_CHECK && (rx || ry)) {
 			r = pmap[y + ry][x + rx];
 			if (!r)	continue;
-			if ((TYP(r) != PT_C6 && parts[ID(r)].temp > 373.15f && sim->elements[TYP(r)].HeatConduct &&
+			if ((TYP(r) != PT_C6 && parts[ID(r)].temp > 373.15f && SimulationData::CRef().elements[TYP(r)].HeatConduct &&
 					(TYP(r) != PT_HSWC || parts[ID(r)].life == 10)) || TYP(r) == PT_PLSM ||
 					 TYP(r) == PT_FIRE || TYP(r) == PT_DFLM)
 			{
-				if (RNG::Ref().chance(1, 6)) {
+				if (sim->rng.chance(1, 6)) {
 					parts[ID(r)].temp += 1000.0f;
-					parts[i].life = RNG::Ref().between(50, 199);
+					parts[i].life = sim->rng.between(50, 199);
 					sim->pv[y / CELL][x / CELL] += 7.5;
 				}
 			}
@@ -72,10 +72,10 @@ static int update(UPDATE_FUNC_ARGS) {
 				r = pmap[y + ry][x + rx];
 				if (!r) {
 					int ni = sim->create_part(-1, x + rx, y + ry,
-						RNG::Ref().chance(1, 2) ? PT_EMBR : PT_BCOL);
+						sim->rng.chance(1, 2) ? PT_EMBR : PT_BCOL);
 					if (ni > -1) {
 						parts[ni].dcolour = 0xFFFF0000;
-						parts[ni].life = RNG::Ref().between(10, 100);
+						parts[ni].life = sim->rng.between(10, 100);
 						parts[ni].vx = 2 * rx;
 						parts[ni].vy = 2 * ry;
 						parts[ni].temp = parts[i].temp + 2000.0f;

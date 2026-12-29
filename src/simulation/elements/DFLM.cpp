@@ -54,7 +54,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			sim->kill_part(i);
 			return 0;
 		}
-		parts[i].life = RNG::Ref().between(10, 200);
+		parts[i].life = sim->rng.between(10, 200);
 		parts[i].temp += 400.0f;
 	}
 
@@ -71,23 +71,23 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Randomly "burn" particles
-				if (!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_BCLN &&
+				if (!(SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_BCLN &&
 					rt != PT_PCLN && rt != PT_VOID && rt != PT_PVOD &&
 					rt != PT_BHOL && rt != PT_WHOL && rt != PT_NBHL && rt != PT_NWHL && rt != PT_CRNM &&
 					rt != PT_FIRE && rt != PT_PLSM
-						&& RNG::Ref().chance(1, 200)) {
+						&& sim->rng.chance(1, 200)) {
 					int ni = sim->part_change_type(ID(r), x + rx, y + ry, PT_DFLM);
-					parts[ni].tmp = RNG::Ref().chance(1, 2); // Chance to become killable DFLM
+					parts[ni].tmp = sim->rng.chance(1, 2); // Chance to become killable DFLM
 				}
 
 				// Kill nearby DFLM
-				if (rt == PT_DFLM && RNG::Ref().chance(1, 3000))
+				if (rt == PT_DFLM && sim->rng.chance(1, 3000))
 					sim->kill_part(ID(r));
 
 				if (rt != PT_DFLM)
 					seen_part = true;
 			}
-	if (!seen_part && RNG::Ref().chance(1, 100))
+	if (!seen_part && sim->rng.chance(1, 100))
 		sim->kill_part(i);
 
 	return 0;

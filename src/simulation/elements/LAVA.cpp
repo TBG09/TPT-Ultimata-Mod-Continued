@@ -55,9 +55,8 @@ void Element::Element_LAVA()
 static int graphics(GRAPHICS_FUNC_ARGS)
 {
 	// Element has custom molten graphics function
-	if (cpart->ctype > 0 && cpart->ctype < PT_NUM && ren->sim->elements[cpart->ctype].MoltenGraphics) {
-		return ren->sim->elements[cpart->ctype].MoltenGraphics(ren, cpart, nx, ny, pixel_mode,
-			cola, colr, colg, colb, firea, firer, fireg, fireb);
+	if (cpart->ctype > 0 && cpart->ctype < PT_NUM && SimulationData::CRef().elements[cpart->ctype].MoltenGraphics) {
+		return SimulationData::CRef().elements[cpart->ctype].MoltenGraphics(GRAPHICS_FUNC_SUBCALL_ARGS);
 	}
 
 	*colr = cpart->life * 2 + 0xE0;

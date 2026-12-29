@@ -48,8 +48,8 @@ void Element::Element_H2O2() {
 static int update(UPDATE_FUNC_ARGS) {
 	int rx, ry, r, rt;
 
-	if (RNG::Ref().chance(1, 30000 - 10 * (int)parts[i].temp)) {
-		sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_DSTW : PT_H2);
+	if (sim->rng.chance(1, 30000 - 10 * (int)parts[i].temp)) {
+		sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_DSTW : PT_H2);
 		return 1;
 	}
 
@@ -72,8 +72,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				return 1;
 			}
 
-			else if (sim->elements[rt].Hardness && RNG::Ref().between(1, 100) > sim->elements[rt].Hardness &&
-					RNG::Ref().chance(1, 500) && !(sim->elements[rt].Properties & TYPE_LIQUID)) {
+			else if (SimulationData::CRef().elements[rt].Hardness && sim->rng.between(1, 100) > SimulationData::CRef().elements[rt].Hardness &&
+					sim->rng.chance(1, 500) && !(SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID)) {
 				sim->kill_part(ID(r));
 				sim->kill_part(i);
 				return 1;

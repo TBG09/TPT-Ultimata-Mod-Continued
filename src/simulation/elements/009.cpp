@@ -57,7 +57,7 @@ int Element_009_update(UPDATE_FUNC_ARGS) {
 			if (!r) continue;
 			rt = TYP(r);
 
-			if (sim->elements[rt].Properties & PROP_WATER ||
+			if (SimulationData::CRef().elements[rt].Properties & PROP_WATER ||
 				rt == PT_MILK || rt == PT_PULP || rt == PT_GLUE || rt == PT_WTRV || rt == PT_MUD || rt == PT_BCTR ||
 				rt == PT_BLOD || rt == PT_HONY || rt == PT_VNGR) {
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_009);
@@ -68,7 +68,7 @@ int Element_009_update(UPDATE_FUNC_ARGS) {
 			else if (rt == PT_PLNT || rt == PT_BEE || rt == PT_FISH || rt == PT_SPDR || rt == PT_ANT || rt == PT_BIRD ||
 					(rt == PT_ICEI || rt == PT_SNOW) || rt == PT_FLSH || rt == PT_POTO || rt == PT_ALGE ||
 					 rt == PT_UDDR || rt == PT_STMH) {
-					if (RNG::Ref().chance(1, 200)) {
+					if (sim->rng.chance(1, 200)) {
 						sim->part_change_type(ID(r), x + rx, y + ry, PT_009);
 						parts[ID(r)].tmp = 0;
 						parts[ID(r)].tmp2 = 0;

@@ -59,7 +59,7 @@ void Element::Element_BIRD() {
 
 static void create(ELEMENT_CREATE_FUNC_ARGS) {
 	// Randomize velocity
-	float angle = RNG::Ref().uniform01() * 2 * 3.141592f;
+	float angle = sim->rng.uniform01() * 2 * 3.141592f;
 	sim->parts[i].vx = cos(angle);
 	sim->parts[i].vy = sin(angle);
 
@@ -104,7 +104,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		for (ry = -1; ry <= 1; ++ry)
 		if (BOUNDS_CHECK && (rx || ry)) {
 			r = pmap[y + ry][x + rx];
-			if (r && sim->elements[TYP(r)].Properties & TYPE_SOLID) return 0;
+			if (r && SimulationData::CRef().elements[TYP(r)].Properties & TYPE_SOLID) return 0;
 		}
 
 		// Stop perching, nothing to perch on
@@ -112,7 +112,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		return 0;
 	}
 
-	if (RNG::Ref().chance(1, 600))
+	if (sim->rng.chance(1, 600))
 		parts[i].life = 1;
 
 	float flockvx = 0.0f, flockvy = 0.0f;
@@ -167,7 +167,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				// Anything that's not a gas or too hot is an obstacle. Birds can't
 				// see glass though
 				else if (rt != PT_WEB && rt != PT_GLAS && rt != PT_TRBN && (parts[i].temp > AVOID_TEMP ||
-						!(sim->elements[rt].Properties & TYPE_GAS) ||
+						!(SimulationData::CRef().elements[rt].Properties & TYPE_GAS) ||
 						sim->IsWallBlocking(x + rx, y + ry, PT_BIRD))) {
 					repulse_object_x -= rx;
 					repulse_object_y -= ry;
@@ -175,12 +175,12 @@ static int update(UPDATE_FUNC_ARGS) {
 					object_detected = true;
 
 					// If birds see anything that's PROP_DEADLY or hot scatter
-					if (sim->elements[rt].Properties & PROP_DEADLY || parts[i].temp > AVOID_TEMP ||
+					if (SimulationData::CRef().elements[rt].Properties & PROP_DEADLY || parts[i].temp > AVOID_TEMP ||
 						rt == PT_LIGH || rt == PT_BOMB)
 						scatter = true;
 
 					// If want to perch attract instead to solids
-					if (want_to_perch && sim->elements[rt].Properties & TYPE_SOLID && rt != PT_GLAS && rt != PT_WEB && rt != PT_TRBN) {
+					if (want_to_perch && SimulationData::CRef().elements[rt].Properties & TYPE_SOLID && rt != PT_GLAS && rt != PT_WEB && rt != PT_TRBN) {
 						repulse_object_x += 2 * rx;
 						repulse_object_y += 2 * ry;
 					}
@@ -200,18 +200,18 @@ static int update(UPDATE_FUNC_ARGS) {
 						return 0;
 					}
 					// Stop perching if crowded
-					else if (rt == PT_BIRD && RNG::Ref().chance(1, 3)) {
+					else if (rt == PT_BIRD && sim->rng.chance(1, 3)) {
 						parts[i].tmp2 = -1;
 						return 0;
 					}
 					// Perch timer
-					else if (want_to_perch && sim->elements[rt].Properties & TYPE_SOLID) {
+					else if (want_to_perch && SimulationData::CRef().elements[rt].Properties & TYPE_SOLID) {
 						parts[i].tmp = 1;
-						parts[i].tmp2 = RNG::Ref().between(50, 200);
+						parts[i].tmp2 = sim->rng.between(50, 200);
 						return 0;
 					}
 					// Eat food
-					else if ((rt == PT_SEED || rt == PT_ANT || rt == PT_FISH) && RNG::Ref().chance(1, 100)) {
+					else if ((rt == PT_SEED || rt == PT_ANT || rt == PT_FISH) && sim->rng.chance(1, 100)) {
 						sim->kill_part(ID(r));
 						return 0;
 					}
@@ -245,8 +245,8 @@ static int update(UPDATE_FUNC_ARGS) {
 		}
 	}
 	// Randomize dir if alone or not moving (and no obstacle to avoid)
-	if (RNG::Ref().chance(1, 50) || (!object_detected && parts[i].vx + parts[i].vy < 0.2f)) {
-		float angle = RNG::Ref().uniform01() * 2 * 3.141592f;
+	if (sim->rng.chance(1, 50) || (!object_detected && parts[i].vx + parts[i].vy < 0.2f)) {
+		float angle = sim->rng.uniform01() * 2 * 3.141592f;
 		float nvx = cos(angle), nvy = sin(angle);
 		parts[i].vx += nvx * ACCELERATION, parts[i].vy += nvy * ACCELERATION;
 	}

@@ -2,6 +2,7 @@
 #include "simulation/vehicles/gunship.h"
 
 #include "simulation/FixedUtils.h"
+#include "simulation/SimulationData.h"
 
 Vehicle Gunship = VehicleBuilder()
     .SetSize(70, 30)
@@ -14,7 +15,7 @@ Vehicle Gunship = VehicleBuilder()
     .Build();
 
 void draw_gunship(Renderer *ren, Particle *cpart, float vx, float vy) {
-    float angle = FROM_FIXED(cpart->tmp3, ren->sim->elements[PT_GNSH].FixedMultiplier);
+    float angle = FROM_FIXED(cpart->tmp3, SimulationData::CRef().elements[PT_GNSH].FixedMultiplier);
     draw_px(GUNSHIP_BASE, ren, cpart, angle);
 
     int t1x, t1y, t2x, t2y;

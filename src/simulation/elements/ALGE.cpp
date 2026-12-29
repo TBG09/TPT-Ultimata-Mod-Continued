@@ -57,8 +57,8 @@ static int update(UPDATE_FUNC_ARGS) {
 			int r = pmap[y + ry][x + rx];
 			// Look for nearby water
 			int rt = TYP(r);
-			if (RNG::Ref().chance(1, 100)) {
-				if (sim->elements[rt].Properties & PROP_WATER) {
+			if (sim->rng.chance(1, 100)) {
+				if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
 					// Look for empty spot near the water
 					for (int rx2 = -1; rx2 <= 1; ++rx2)
 					for (int ry2 = -1; ry2 <= 1; ++ry2) {

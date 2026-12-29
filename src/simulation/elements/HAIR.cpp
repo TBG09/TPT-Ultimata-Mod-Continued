@@ -120,8 +120,8 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[i].tmp = -1;
 				}
 				// "Stain" with dcolour of other elements
-				else if (rt != PT_HAIR && sim->elements[rt].Properties & TYPE_PART && RNG::Ref().between(1, 100)) {
-					parts[i].dcolour = 0xFF000000 + sim->elements[rt].Colour;
+				else if (rt != PT_HAIR && SimulationData::CRef().elements[rt].Properties & TYPE_PART && sim->rng.between(1, 100)) {
+					parts[i].dcolour = 0xFF000000 | SimulationData::CRef().elements[rt].Colour.Pack();
 				}
 			}
 

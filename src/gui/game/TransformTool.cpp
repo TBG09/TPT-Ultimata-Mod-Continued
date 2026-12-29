@@ -1,6 +1,7 @@
-#include "Tool.h"
+#include "tool/Tool.h"
 
 #include "simulation/Simulation.h"
+#include "simulation/SimulationData.h"
 
 #include "gui/Style.h"
 #include "gui/interface/Window.h"
@@ -244,10 +245,10 @@ void TransformWindow::DoMouseDown(int x, int y, unsigned button) {
                     if (!r) r = sim->photons[sy][sx];
                     if (!r) continue;
 
-                    int color = sim->elements[TYP(r)].Colour;
+                    RGB color = SimulationData::CRef().elements[TYP(r)].Colour;
                     elements.push_back(std::make_pair(ui::Point(sx, sy), ID(r)));
                     pixels.push_back(std::make_pair(ui::Point(sx, sy),
-                        ui::Colour(PIXR(color), PIXG(color), PIXB(color), 150)));
+                        ui::Colour(color.Red, color.Green, color.Blue, 150)));
                 }
         }
     }
@@ -385,10 +386,10 @@ void TransformWindow::DoDraw() {
     // Draw original bounding box
     if (point_count >= 1) {
         // Original bounding box for selection
-        g->draw_line(c1x, c1y, c2x, c2y, 200, 200, 200, 150);
-        g->draw_line(c1x, c1y, c3x, c3y, 200, 200, 200, 150);
-        g->draw_line(c4x, c4y, c2x, c2y, 200, 200, 200, 150);
-        g->draw_line(c4x, c4y, c3x, c3y, 200, 200, 200, 150);
+        g->BlendLine({ c1x, c1y }, { c2x, c2y }, RGB(200, 200, 200).WithAlpha(150));
+        g->BlendLine({ c1x, c1y }, { c3x, c3y }, RGB(200, 200, 200).WithAlpha(150));
+        g->BlendLine({ c4x, c4y }, { c2x, c2y }, RGB(200, 200, 200).WithAlpha(150));
+        g->BlendLine({ c4x, c4y }, { c3x, c3y }, RGB(200, 200, 200).WithAlpha(150));
 
         // Rotated bounding box
         int n1x2 = n1x, n2x2 = n2x, n3x2 = n3x, n4x2 = n4x;
@@ -398,10 +399,10 @@ void TransformWindow::DoDraw() {
         rotate_around(n3x2, n3y2, center.X, center.Y, rotation / 180 * PI);
         rotate_around(n4x2, n4y2, center.X, center.Y, rotation / 180 * PI);
 
-        g->draw_line(n1x2, n1y2, n2x2, n2y2, 255, 255, 255, 100);
-        g->draw_line(n1x2, n1y2, n3x2, n3y2, 255, 255, 255, 100);
-        g->draw_line(n4x2, n4y2, n2x2, n2y2, 255, 255, 255, 100);
-        g->draw_line(n4x2, n4y2, n3x2, n3y2, 255, 255, 255, 100);
+        g->BlendLine({ n1x2, n1y2 }, { n2x2, n2y2 }, 0xFFFFFF_rgb .WithAlpha(100));
+        g->BlendLine({ n1x2, n1y2 }, { n3x2, n3y2 }, 0xFFFFFF_rgb .WithAlpha(100));
+        g->BlendLine({ n4x2, n4y2 }, { n2x2, n2y2 }, 0xFFFFFF_rgb .WithAlpha(100));
+        g->BlendLine({ n4x2, n4y2 }, { n3x2, n3y2 }, 0xFFFFFF_rgb .WithAlpha(100));
     }
     // Draw Scale circle option and preview
     if (point_count >= 2) {
@@ -413,46 +414,46 @@ void TransformWindow::DoDraw() {
         }
 
         for (auto &t : transform_pixels)
-            g->drawrect(t.first.X, t.first.Y, 1, 1, t.second.Red, t.second.Green, t.second.Blue, t.second.Alpha);
+            g->BlendPixel(t.first, RGBA(t.second.Red, t.second.Green, t.second.Blue, t.second.Alpha));
 
         // Draw rescaled box
-        g->draw_line(n1x, n1y, n2x, n2y, 255, 255, 255, 150);
-        g->draw_line(n1x, n1y, n3x, n3y, 255, 255, 255, 150);
-        g->draw_line(n4x, n4y, n2x, n2y, 255, 255, 255, 150);
-        g->draw_line(n4x, n4y, n3x, n3y, 255, 255, 255, 150);
+        g->BlendLine({ n1x, n1y }, { n2x, n2y }, 0xFFFFFF_rgb .WithAlpha(150));
+        g->BlendLine({ n1x, n1y }, { n3x, n3y }, 0xFFFFFF_rgb .WithAlpha(150));
+        g->BlendLine({ n4x, n4y }, { n2x, n2y }, 0xFFFFFF_rgb .WithAlpha(150));
+        g->BlendLine({ n4x, n4y }, { n3x, n3y }, 0xFFFFFF_rgb .WithAlpha(150));
 
         // Draw selector circles for bounding
-        g->fillcircle(center.X, center.Y - height * scaleY / 2, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(center.X, center.Y + height * scaleY / 2, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(center.X - width * fabs(scaleX) / 2, center.Y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(center.X + width * fabs(scaleX) / 2, center.Y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(n1x, n1y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(n2x, n2y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(n3x, n3y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
-        g->fillcircle(n4x, n4y, button_knob_radius, button_knob_radius, 255, 255, 255, 255);
+        g->BlendFilledEllipse({ center.X, int(center.Y - height * scaleY / 2) }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ center.X, int(center.Y + height * scaleY / 2) }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ int(center.X - width * fabs(scaleX) / 2), center.Y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ int(center.X + width * fabs(scaleX) / 2), center.Y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ n1x, n1y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ n2x, n2y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ n3x, n3y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
+        g->BlendFilledEllipse({ n4x, n4y }, { button_knob_radius, button_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
 
         // Selector for moving
-        g->drawcircle(center.X, center.Y, move_knob_radius, move_knob_radius, 255, 255, 255, 255);
+        g->BlendEllipse(center, { move_knob_radius, move_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
 
         // Rotate controller
-        g->drawcircle(center.X, center.Y, radius, radius, 255, 255, 255, 155);
-        g->fillcircle(center.X + radius * cos(rotation / 180 * PI), center.Y + radius * sin(rotation / 180 * PI),
-            rotate_knob_radius, rotate_knob_radius, 255, 255, 255, 255);
+        g->BlendEllipse(center, { radius, radius }, 0xFFFFFF_rgb .WithAlpha(155));
+        g->BlendFilledEllipse({ int(center.X + radius * cos(rotation / 180 * PI)), int(center.Y + radius * sin(rotation / 180 * PI)) },
+            { rotate_knob_radius, rotate_knob_radius }, 0xFFFFFF_rgb .WithAlpha(255));
     }
 
-    g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-    g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+    g->DrawFilledRect(RectSized(Vec2{ XRES, 0 }, Vec2{ WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+    g->DrawFilledRect(RectSized(Vec2{ 0, YRES - 1 }, Vec2{ WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
 
     ui::Window::DoDraw();
 }
 
 void TransformWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized(Position - Vec2{ 2, 2 }, Size + Vec2{ 3, 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized(Position, Size), RGB(200, 200, 200).WithAlpha(255));
 }
 
-void TransformTool::Click(Simulation * sim, Brush * brush, ui::Point position) {
+void TransformTool::Click(Simulation * sim, Brush const &brush, ui::Point position) {
     TransformWindow * t = new TransformWindow(this, sim, position);
     t->p1 = position;
     ++t->point_count;

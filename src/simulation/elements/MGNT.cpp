@@ -28,9 +28,9 @@ static int update(UPDATE_FUNC_ARGS) {
 		sim->emfield->changed_this_frame = true;
 	}
 
-	//if (RNG::Ref().chance(1, 200))
+	//if (sim->rng.chance(1, 200))
 	// if (sim->timer % 200 == 0)
-	// sim->emfield->EditField(x, y, RNG::Ref().uniform01() * 128.0f - 64.0f);
+	// sim->emfield->EditField(x, y, sim->rng.uniform01() * 128.0f - 64.0f);
 
 	return 0;
 }

@@ -70,7 +70,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				switch(rt) {
 					case PT_LCRY:
 						//Powered LCRY reaction: APRT->PHOT
-						if (parts[ID(r)].life > 5 && RNG::Ref().chance(1, 10)) {
+						if (parts[ID(r)].life > 5 && sim->rng.chance(1, 10)) {
 							sim->part_change_type(i, x, y, PT_PHOT);
 							parts[i].life *= 2;
 							parts[i].ctype = 0x3FFFFFFF;
@@ -78,7 +78,7 @@ static int update(UPDATE_FUNC_ARGS) {
 						}
 						break;
 					case PT_INVIS:
-						if (RNG::Ref().chance(1, 10)) {
+						if (sim->rng.chance(1, 10)) {
 							sim->part_change_type(i, x, y, PT_NEUT);
 							return 1;
 						}
@@ -98,7 +98,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[ID(r)].temp += total_e / 2 * 700.0f;
 					parts[i].temp += total_e / 2 * 700.0f;
 
-					angle = RNG::Ref().between(0, 359) / 180.0f * 3.1415f;
+					angle = sim->rng.between(0, 359) / 180.0f * 3.1415f;
 					vx = total_e / 2 * cos(angle);
 					vy = total_e / 2 * sin(angle);
 
@@ -122,19 +122,19 @@ static int update(UPDATE_FUNC_ARGS) {
 					return 1;
 					break;
 				case PT_PLUT:
-					if (RNG::Ref().chance(1, 20)) {
+					if (sim->rng.chance(1, 20)) {
 						sim->part_change_type(ID(r), x + rx, y + ry, PT_URAN);
 						goto annihilate;
 					}
 					break;
 				case PT_URAN:
-					if (RNG::Ref().chance(1, 20)) {
+					if (sim->rng.chance(1, 20)) {
 						sim->part_change_type(ID(r), x + rx, y + ry, PT_POLO);
 						goto annihilate;
 					}
 					break;
 				case PT_POLO:
-					if (RNG::Ref().chance(1, 20)) {
+					if (sim->rng.chance(1, 20)) {
 						sim->part_change_type(ID(r), x + rx, y + ry, PT_STNE);
 						goto annihilate;
 					}
@@ -168,21 +168,21 @@ static int update(UPDATE_FUNC_ARGS) {
 				case PT_NONE:
 					break;
 				default:
-					if (sim->elements[rt].Properties & PROP_WATER) {
-						if (RNG::Ref().chance(1, 3))
+					if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
+						if (sim->rng.chance(1, 3))
 							sim->create_part(ID(r), x+rx, y+ry, PT_O2);
 						else
 							sim->create_part(ID(r), x+rx, y+ry, PT_H2);
 						goto annihilate;
 					}
 
-					if ((sim->elements[rt].Properties & PROP_CONDUCTS) && rt != PT_MMSH && (rt!=PT_NBLE || parts[i].temp < 2273.15)) {
+					if ((SimulationData::CRef().elements[rt].Properties & PROP_CONDUCTS) && rt != PT_MMSH && (rt!=PT_NBLE || parts[i].temp < 2273.15)) {
 						sim->create_part(-1, x+rx, y+ry, PT_SPRK);
 						goto annihilate;
 					}
 
-					if (!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_CLNE && rt != PT_BCLN
-						&& rt != PT_EMBR && rt != PT_CLNE && rt != PT_PCLN && rt != PT_BCLN && !(sim->elements[rt].Properties & TYPE_ENERGY)
+					if (!(SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_CLNE && rt != PT_BCLN
+						&& rt != PT_EMBR && rt != PT_CLNE && rt != PT_PCLN && rt != PT_BCLN && !(SimulationData::CRef().elements[rt].Properties & TYPE_ENERGY)
 						&& rt != PT_INVIS && rt != PT_LCRY && rt != PT_ANH2 && rt != PT_AMTR && rt != PT_BHOL && rt != PT_WHOL
 						&& rt != PT_VOID && rt != PT_PVOD && rt != PT_WARP && rt != PT_SING && rt != PT_NBHL && rt != PT_NWHL)
 						goto annihilate;

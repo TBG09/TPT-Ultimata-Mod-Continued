@@ -202,39 +202,35 @@ static int update(UPDATE_FUNC_ARGS)
 		}
 		break;
 	case PT_SICN:
-		for (rx=-1; rx<2; rx++)
-		for (ry=-1; ry<2; ry++)
+		for (int rx = -1; rx < 2; rx++)
+		for (int ry = -1; ry < 2; ry++)
 			if (BOUNDS_CHECK && (rx || ry)) {
-				r = pmap[y + ry][x + rx];
+				int r = pmap[y + ry][x + rx];
 				if (!r) continue;
 				
 				// Activate powered stuff
-				bool is_powered = TYP(r) == PT_SWCH || sim->elements[TYP(r)].MenuSection == SC_POWERED;
+				bool is_powered = TYP(r) == PT_SWCH || SimulationData::CRef().elements[TYP(r)].MenuSection == SC_POWERED;
 				if (is_powered && parts[i].life > 0 && parts[ID(r)].life == 0) {
-					PropertyValue value;
-					value.Integer = 10;
-					sim->flood_prop(x + rx, y + ry, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_LIFE, 10 });
 
 					// LCRY needs tmp & tmp2 for some reason
 					if (TYP(r) == PT_LCRY) {
-						value.Integer = 3;
-						sim->flood_prop(x + rx, y + ry, offsetof(Particle, tmp), value, StructProperty::Integer);
-						value.Integer = 10;
-						sim->flood_prop(x + rx, y + ry, offsetof(Particle, tmp2), value, StructProperty::Integer);
+						sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_TMP, 3 });
+						sim->flood_prop(x + rx, y + ry, AccessProperty{ FIELD_TMP2, 10 });
 					}
 				}
 			}
 		break;
 	case PT_IRDM:
 		// Produce sparks (embr) and FIRE
-		for (rx = -1; rx <= 1; rx++)
-		for (ry = -1; ry <= 1; ry++)
+		for (int rx = -1; rx <= 1; rx++)
+		for (int ry = -1; ry <= 1; ry++)
 			if (BOUNDS_CHECK && (rx || ry)) {
-				r = pmap[y + ry][x + rx];
+				int r = pmap[y + ry][x + rx];
 				if (!r) {
-					int j = sim->create_part(-1, x + ry, y + ry, RNG::Ref().chance(1, 2) ? PT_EMBR : PT_FIRE);
+					int j = sim->create_part(-1, x + ry, y + ry, sim->rng.chance(1, 2) ? PT_EMBR : PT_FIRE);
 					if (j >= 0) {
-						parts[j].life = RNG::Ref().between(10, 100);
+						parts[j].life = sim->rng.between(10, 100);
 						parts[j].temp = parts[i].temp;
 					}
 				}

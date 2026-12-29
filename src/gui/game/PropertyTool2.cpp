@@ -1,12 +1,13 @@
-#include "Tool.h"
+#include "tool/Tool.h"
 
 #include "client/Client.h"
+#include "prefs/GlobalPrefs.h"
 
 #include "gui/Style.h"
 #include "gui/dialogues/ErrorMessage.h"
 #include "gui/game/Brush.h"
 #include "gui/interface/Button.h"
-#include "gui/interface/Keys.h"
+#include <SDL.h>
 #include "gui/interface/Label.h"
 #include "gui/interface/ScrollPanel.h"
 #include "gui/interface/Textbox.h"
@@ -15,6 +16,7 @@
 #include "gui/interface/TextWrapper.h"
 
 #include "simulation/Simulation.h"
+#include "simulation/SimulationData.h"
 #include "graphics/Graphics.h"
 
 #include <iostream>
@@ -152,7 +154,7 @@ PropertyWindow2::PropertyWindow2(PropertyTool2 * tool_, Simulation *sim_):
     }});
     textField->SetInputType(ui::Textbox::Multiline);
     textField->SetMultiline(true);
-    textField->SetText(Client::Ref().GetPrefString("Prop2.Value", ""));
+    textField->SetText(GlobalPrefs::Ref().Get("Prop2.Value", String("")));
 
     scrollPanel->AddChild(autocompleteLabel);
     scrollPanel->AddChild(textField);
@@ -259,18 +261,18 @@ void PropertyWindow2::SetProperty() {
                             v = value.Substr(1).ToNumber<unsigned int>(Format::Hex());
                         else {
                             int type;
-                            if ((type = sim->GetParticleType(value.ToUtf8())) != -1)
+                            if ((type = SimulationData::CRef().GetParticleType(value.ToUtf8())) != -1)
                                 v = type;
                             else
                                 v = value.ToNumber<int>();
                         }
 
-                        if (properties[propi].Name == "type" && (v < 0 || v >= PT_NUM || !sim->elements[v].Enabled)) {
+                        if (properties[propi].Name == "type" && (v < 0 || v >= PT_NUM || !SimulationData::CRef().elements[v].Enabled)) {
                             line_contains_error = true;
                             goto error_check;
                         }
 
-                        final_val.Integer = v;
+                        final_val = v;
                         break;
                     }
                     case StructProperty::UInteger: {
@@ -281,20 +283,20 @@ void PropertyWindow2::SetProperty() {
                             v = value.Substr(1).ToNumber<unsigned int>(Format::Hex());
                         else
                             v = value.ToNumber<unsigned int>();
-                        final_val.UInteger = v;
+                        final_val = v;
                         break;
                     }
                     case StructProperty::Float: {
                         if (value.EndsWith("C")) {
                             float v = value.SubstrFromEnd(1).ToNumber<float>();
-                            final_val.Float = v + 273.15;
+                            final_val = float(v + 273.15f);
                         }
                         else if(value.EndsWith("F")) {
                             float v = value.SubstrFromEnd(1).ToNumber<float>();
-                            final_val.Float = (v-32.0f)*5/9+273.15f;
+                            final_val = (v-32.0f)*5/9+273.15f;
                         }
                         else
-                            final_val.Float = value.ToNumber<float>();
+                            final_val = value.ToNumber<float>();
                         break;
                     }
                     default:
@@ -368,7 +370,7 @@ void PropertyWindow2::SetProperty() {
 }
 
 void PropertyWindow2::OnTryExit(ExitMethod method) {
-    Client::Ref().SetPrefUnicode("Prop2.Value", textField->GetText());
+    GlobalPrefs::Ref().Set("Prop2.Value", textField->GetText());
 	CloseActiveWindow();
 	SelfDestruct();
 }
@@ -385,7 +387,7 @@ void PropertyWindow2::OnTryOkay(ui::Window::OkayMethod method) {
         return;
     }
 
-    Client::Ref().SetPrefUnicode("Prop2.Value", textField->GetText());
+    GlobalPrefs::Ref().Set("Prop2.Value", textField->GetText());
     if (textField->GetText().length())
         SetProperty();
 
@@ -397,8 +399,8 @@ void PropertyWindow2::OnTryOkay(ui::Window::OkayMethod method) {
 void PropertyWindow2::OnDraw() {
 	Graphics * g = GetGraphics();
 
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized(Position - Vec2{ 2, 2 }, Size + Vec2{ 3, 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized(Position, Size), RGB(200, 200, 200).WithAlpha(255));
 }
 
 void PropertyWindow2::OnKeyPress(int key, int scan, bool repeat, bool shift, bool ctrl, bool alt) {
@@ -441,8 +443,8 @@ void PropertyTool2::SetProperty(Simulation *sim, ui::Point position) {
     // Try to change type
     // Props tuple format: type, val, method, offset
     if (changed_type) {
-        int new_type = apply_method<int>(sim->parts[ID(i)].type, std::get<1>(change_type).Integer, (PropMode)std::get<2>(change_type));
-        sim->part_change_type(ID(i), sim->parts[ID(i)].x+0.5f, sim->parts[ID(i)].y+0.5f, new_type);
+        int new_type = apply_method<int>(sim->parts[ID(i)].type, std::get<int>(std::get<1>(change_type)), (PropMode)std::get<2>(change_type));
+        sim->part_change_type(ID(i), int(sim->parts[ID(i)].x+0.5f), int(sim->parts[ID(i)].y+0.5f), new_type);
     }
 
     // Change other props (same tuple format)
@@ -452,18 +454,18 @@ void PropertyTool2::SetProperty(Simulation *sim, ui::Point position) {
         switch (std::get<0>(prop)) {
         	case StructProperty::Float:
                 nf = apply_method<float>(*((float*)(((char*)&sim->parts[ID(i)]) + std::get<3>(prop))),
-                    std::get<1>(prop).Float, (PropMode)std::get<2>(prop));
+                    std::get<float>(std::get<1>(prop)), (PropMode)std::get<2>(prop));
         		*((float*)(((char*)&sim->parts[ID(i)]) + std::get<3>(prop))) = nf;
         		break;
         	case StructProperty::ParticleType:
         	case StructProperty::Integer:
                 ni = apply_method<int>(*((int*)(((char*)&sim->parts[ID(i)]) + std::get<3>(prop))),
-                    std::get<1>(prop).Integer, (PropMode)std::get<2>(prop));
+                    std::get<int>(std::get<1>(prop)), (PropMode)std::get<2>(prop));
         		*((int*)(((char*)&sim->parts[ID(i)]) + std::get<3>(prop))) = ni;
         		break;
         	case StructProperty::UInteger:
                 nui = apply_method<unsigned int>(*((unsigned int*)(((char*)&sim->parts[ID(i)]) + std::get<3>(prop))),
-                    std::get<1>(prop).UInteger, (PropMode)std::get<2>(prop));
+                    std::get<unsigned int>(std::get<1>(prop)), (PropMode)std::get<2>(prop));
                 *((unsigned int *)(((char *)&sim->parts[ID(i)]) + std::get<3>(prop))) = nui;
                 break;
         	default:
@@ -472,23 +474,20 @@ void PropertyTool2::SetProperty(Simulation *sim, ui::Point position) {
     }
 }
 
-void PropertyTool2::Draw(Simulation *sim, Brush *cBrush, ui::Point position) {
-	if (cBrush) {
-        counter++;
-
-		int radiusX = cBrush->GetRadius().X, radiusY = cBrush->GetRadius().Y, sizeX = cBrush->GetSize().X, sizeY = cBrush->GetSize().Y;
-		unsigned char *bitmap = cBrush->GetBitmap();
-		for(int y = 0; y < sizeY; y++)
-			for(int x = 0; x < sizeX; x++)
-				if(bitmap[(y*sizeX)+x] && (position.X+(x-radiusX) >= 0 && position.Y+(y-radiusY) >= 0 && position.X+(x-radiusX) < XRES && position.Y+(y-radiusY) < YRES))
-					SetProperty(sim, ui::Point(position.X+(x-radiusX), position.Y+(y-radiusY)));
+void PropertyTool2::Draw(Simulation *sim, Brush const &cBrush, ui::Point position) {
+	counter++;
+	for (ui::Point off : cBrush)
+	{
+		ui::Point coords = position + off;
+		if (coords.X >= 0 && coords.Y >= 0 && coords.X < XRES && coords.Y < YRES)
+			SetProperty(sim, coords);
 	}
 }
 
-void PropertyTool2::DrawLine(Simulation *sim, Brush *cBrush, ui::Point position, ui::Point position2, bool dragging) {
+void PropertyTool2::DrawLine(Simulation *sim, Brush const &cBrush, ui::Point position, ui::Point position2, bool dragging) {
 	int x1 = position.X, y1 = position.Y, x2 = position2.X, y2 = position2.Y;
 	bool reverseXY = abs(y2-y1) > abs(x2-x1);
-	int x, y, dx, dy, sy, rx = cBrush->GetRadius().X, ry = cBrush->GetRadius().Y;
+	int x, y, dx, dy, sy, rx = cBrush.GetRadius().X, ry = cBrush.GetRadius().Y;
 	float e = 0.0f, de;
 	if (reverseXY) {
 		y = x1;
@@ -533,7 +532,7 @@ void PropertyTool2::DrawLine(Simulation *sim, Brush *cBrush, ui::Point position,
 	}
 }
 
-void PropertyTool2::DrawRect(Simulation *sim, Brush *cBrush, ui::Point position, ui::Point position2) {
+void PropertyTool2::DrawRect(Simulation *sim, Brush const &cBrush, ui::Point position, ui::Point position2) {
 	int x1 = position.X, y1 = position.Y, x2 = position2.X, y2 = position2.Y;
 	int i, j;
 	if (x1>x2) {
@@ -551,7 +550,7 @@ void PropertyTool2::DrawRect(Simulation *sim, Brush *cBrush, ui::Point position,
 			SetProperty(sim, ui::Point(i, j));
 }
 
-void PropertyTool2::DrawFill(Simulation *sim, Brush *cBrush, ui::Point position) {
+void PropertyTool2::DrawFill(Simulation *sim, Brush const &cBrush, ui::Point position) {
     CoordStack cs;
     int x, y, rx, ry;
     bool* allocated = new bool[YRES * XRES];

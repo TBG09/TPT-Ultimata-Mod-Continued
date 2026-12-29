@@ -54,7 +54,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (!r) continue;
 			rt = TYP(r);
 
-			if (rt == PT_BAKS && RNG::Ref().chance(1, 50)) {
+			if (rt == PT_BAKS && sim->rng.chance(1, 50)) {
 				sim->pv[y / CELL][x / CELL] += 0.6f;
 				sim->part_change_type(i, x, y, PT_FOAM);
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_FOAM);

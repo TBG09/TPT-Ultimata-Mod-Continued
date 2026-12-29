@@ -164,7 +164,6 @@ common_files = files(
 )
 
 subdir('music')
-subdir('bson')
 
 resolve_vcs_tag = get_option('resolve_vcs_tag')
 if resolve_vcs_tag == 'yes' or (resolve_vcs_tag == 'static_release_only' and not is_debug and is_static)

@@ -55,7 +55,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (!r) r= sim->photons[y + ry][x + rx];
 			if (!r) continue;
 
-			if (sim->elements[TYP(r)].Properties & PROP_CONDUCTS) {
+			if (SimulationData::CRef().elements[TYP(r)].Properties & PROP_CONDUCTS) {
 				parts[ID(r)].life = 4; // Prevent conduction
 				vx += rx;
 				vy += ry;

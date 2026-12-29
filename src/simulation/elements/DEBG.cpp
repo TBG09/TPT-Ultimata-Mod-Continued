@@ -107,35 +107,7 @@ static int update(UPDATE_FUNC_ARGS) {
 }
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	if (cpart->tmp == 1)
-		ren->drawtext(nx, ny - 5, String::Build("ID: ", ren->sim->faraday_map[ny / CELL][nx / CELL]), 255, 255, 255, 255);
-	else if (cpart->tmp == 2) {
-		int tx = ren->mousePos.X,
-			ty = ren->mousePos.Y;
-		ren->drawtext(nx, ny, String::Build(all_circuits.size(), circuit_map[ID(ren->sim->photons[ty][tx])] != nullptr ? 1 : 0), 255, 255, 255, 255);
-
-		int y = ny + 12;
-		for (auto c : all_circuits) {
-			ren->drawtext(nx, y, String::Build("Branches: ", c->branch_cache_size()), 255, 255, 255, 255);
-			y += 12;
-		}
-	}
-	else if (cpart->tmp == 3) {
-		int i = ID(ren->sim->pmap[ny][nx]);
-		int sx = nx, sy1 = ny, sy2 = ny;
-		int cx, cy1, cy2;
-
-		for (size_t j = 0; j < DEBG_DATA::data[i].prev_currents.size(); j++) {
-			cx = nx + j + 1;
-			cy1 = ny - DEBG_DATA::data[i].prev_voltages[j] * 10;
-			cy2 = ny - DEBG_DATA::data[i].prev_currents[j] * 100;
-
-			ren->draw_line(sx + 10, sy1 - 10, cx, cy1 - 10, 255, 0, 0, 255);
-			ren->draw_line(sx + 10, sy2 - 10, cx, cy2 - 10, 255, 255, 0, 255);
-			sx = cx;
-			sy1 = cy1;
-			sy2 = cy2;
-		}
-	}
+	// TODO: drawtext/draw_line unavailable via const RendererSettings* in GraphicsFuncContext
+	(void)gfctx;
 	return 0;
 }

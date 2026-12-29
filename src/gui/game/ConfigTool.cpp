@@ -1,6 +1,7 @@
-#include "Tool.h"
+#include "tool/Tool.h"
 
 #include "simulation/Simulation.h"
+#include "simulation/SimulationData.h"
 #include "simulation/ElementCommon.h"
 
 #include "gui/Style.h"
@@ -33,7 +34,7 @@
 #include "gui/game/config_tool/ctype.h"
 
 // Determine which config element to start
-void ConfigTool::Click(Simulation * sim, Brush * brush, ui::Point position) {
+void ConfigTool::Click(Simulation * sim, Brush const &brush, ui::Point position) {
     int type = TYP(sim->pmap[position.Y][position.X]);
     if (!type) type = TYP(sim->photons[position.Y][position.X]);
 
@@ -105,7 +106,7 @@ void ConfigTool::Click(Simulation * sim, Brush * brush, ui::Point position) {
     }
 
     // Draw on ctype
-    if (type == PT_VOID || sim->elements[type].CtypeDraw) {
+    if (type == PT_VOID || SimulationData::CRef().elements[type].CtypeDraw) {
         new ConfigCtypeWindow(this, sim, position);
         return;
     }

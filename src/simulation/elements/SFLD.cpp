@@ -62,7 +62,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					for (int ry2 = -1; ry2 <= 1; ++ry2)
 					if (rx2 || ry2) {
 						int r2 = pmap[y + ry + ry2][x + rx + rx2];
-						if (r2 && (sim->elements[TYP(r2)].Properties & TYPE_SOLID || sim->elements[TYP(r2)].Properties & TYPE_PART)) {
+						if (r2 && (SimulationData::CRef().elements[TYP(r2)].Properties & TYPE_SOLID || SimulationData::CRef().elements[TYP(r2)].Properties & TYPE_PART)) {
 							++s_count;
 						}
 					}

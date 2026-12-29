@@ -63,18 +63,18 @@ static int update(UPDATE_FUNC_ARGS) {
 				parts[i].tmp = 1;
 
 				// Instantly heat non-insulators
-				if (sim->elements[rt].HeatConduct)
+				if (SimulationData::CRef().elements[rt].HeatConduct)
 					parts[ID(r)].temp = MAX_TEMP;
 
 				// Chance to kill non-indestructible elements
-				if (!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_GNSH && rt != PT_BOMB && rt != PT_EMBR &&
+				if (!(SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt != PT_GNSH && rt != PT_BOMB && rt != PT_EMBR &&
 						rt != PT_PCLN && rt != PT_BCLN && rt != PT_VIBR) {
-					if (RNG::Ref().chance(1, 5))
+					if (sim->rng.chance(1, 5))
 						sim->kill_part(ID(r));
 				}
 
 				// Ignite flammable materials
-				if (sim->elements[rt].Flammable)
+				if (SimulationData::CRef().elements[rt].Flammable)
 					sim->part_change_type(ID(r), x + rx, y + ry, PT_FIRE);
 			}
 

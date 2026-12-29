@@ -53,16 +53,16 @@ static int update(UPDATE_FUNC_ARGS) {
 	bool is_aluminium = parts[i].ctype == PT_ALMN;
 
 	if (parts[i].ctype > 0 && parts[i].ctype < PT_NUM) {
-		if (!(sim->elements[parts[i].ctype].Properties & PROP_CONDUCTS))
+		if (!(SimulationData::CRef().elements[parts[i].ctype].Properties & PROP_CONDUCTS))
 			parts[i].life = 4; // Prevent spark conducting if not actually conductable
-		if (sim->elements[parts[i].ctype].Update)
-			sim->elements[parts[i].ctype].Update(sim, i, x, y, surround_space, nt, parts, pmap);
-		if (sim->elements[parts[i].ctype].HighTemperatureTransition &&
-				parts[i].temp > sim->elements[parts[i].ctype].HighTemperature) {
-			sim->part_change_type(i, x, y, sim->elements[parts[i].ctype].HighTemperatureTransition);
+		if (SimulationData::CRef().elements[parts[i].ctype].Update)
+			SimulationData::CRef().elements[parts[i].ctype].Update(sim, i, x, y, surround_space, nt, parts, pmap);
+		if (SimulationData::CRef().elements[parts[i].ctype].HighTemperatureTransition &&
+				parts[i].temp > SimulationData::CRef().elements[parts[i].ctype].HighTemperature) {
+			sim->part_change_type(i, x, y, SimulationData::CRef().elements[parts[i].ctype].HighTemperatureTransition);
 			return 1;
 		}
-		flammable = sim->elements[parts[i].ctype].Flammable > 0;
+		flammable = SimulationData::CRef().elements[parts[i].ctype].Flammable > 0;
 	}
 
 	for (int rx = -1; rx <= 1; ++rx)
@@ -83,7 +83,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				parts[i].life += 1000;
 				return 1;
 			}
-			else if (is_aluminium && rt == PT_BRMT && parts[i].temp > 240.0f + 273.15f && RNG::Ref().chance(1, 100)) {
+			else if (is_aluminium && rt == PT_BRMT && parts[i].temp > 240.0f + 273.15f && sim->rng.chance(1, 100)) {
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_THRM);
 				sim->part_change_type(i, x, y, PT_THRM);
 				return 1;
@@ -98,12 +98,12 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	if (cpart->ctype > 0 && cpart->ctype < PT_NUM) {
-		*colr = PIXR(ren->sim->elements[cpart->ctype].Colour);
-		*colg = PIXG(ren->sim->elements[cpart->ctype].Colour);
-		*colb = PIXB(ren->sim->elements[cpart->ctype].Colour);
+		*colr = SimulationData::CRef().elements[cpart->ctype].Colour.Red;
+		*colg = SimulationData::CRef().elements[cpart->ctype].Colour.Green;
+		*colb = SimulationData::CRef().elements[cpart->ctype].Colour.Blue;
 
-		if (ren->sim->elements[cpart->ctype].Graphics)
-			ren->sim->elements[cpart->ctype].Graphics(ren, cpart, nx, ny, pixel_mode, cola,
+		if (SimulationData::CRef().elements[cpart->ctype].Graphics)
+			SimulationData::CRef().elements[cpart->ctype].Graphics(gfctx, cpart, nx, ny, pixel_mode, cola,
 				colr, colg, colb, firea, firer, fireg, fireb);
 	}
 	return 0;

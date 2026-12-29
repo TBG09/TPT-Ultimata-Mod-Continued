@@ -1728,9 +1728,9 @@ int Element_STKM_run_stickman_legacy(playerst *playerp, UPDATE_FUNC_ARGS)
 					continue;
 
 				Element_STKM_set_element(sim, playerp, TYP(r));
-				if ((sim->elements[TYP(r)].Properties & PROP_EDIBLE) && parts[i].life<100)	
+				if ((SimulationData::CRef().elements[TYP(r)].Properties & PROP_EDIBLE) && parts[i].life<100)	
 				{
-					parts[i].life += sim->elements[TYP(r)].FoodValue;
+					parts[i].life += SimulationData::CRef().elements[TYP(r)].FoodValue;
 					if (parts[i].life > 100)
 						parts[i].life = 100;
 					sim->kill_part(ID(r));
@@ -1802,7 +1802,7 @@ int Element_STKM_run_stickman_legacy(playerst *playerp, UPDATE_FUNC_ARGS)
 			}
 			else if (playerp->elem==PT_LIGH && playerp->frames<30)//limit lightning creation rate
 				np = -1;
-			else if (sim->elements[playerp->elem].Properties & PROP_VEHICLE) // STKM can't spawn vehicles
+			else if (SimulationData::CRef().elements[playerp->elem].Properties & PROP_VEHICLE) // STKM can't spawn vehicles
 				np = -1;
 			else
 				np = sim->create_part(-1, rx, ry, playerp->elem);

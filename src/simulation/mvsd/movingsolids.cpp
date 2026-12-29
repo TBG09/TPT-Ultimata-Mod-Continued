@@ -71,8 +71,8 @@ void MOVINGSOLID::MVSDGroup::calc_forces(Particle *parts, int pmap[YRES][XRES], 
     }
 
     // Newtonian gravity
-    fx += MVSD_NEWTON_GRAVITY * sim->gravx[(cy / CELL) * (XRES / CELL) + (cx / CELL)];
-    fy += MVSD_NEWTON_GRAVITY * sim->gravy[(cy / CELL) * (XRES / CELL) + (cx / CELL)];
+    fx += MVSD_NEWTON_GRAVITY * sim->gravOut.forceX[Vec2{ cx / CELL, cy / CELL }];
+    fy += MVSD_NEWTON_GRAVITY * sim->gravOut.forceY[Vec2{ cx / CELL, cy / CELL }];
 
     // Pressure
     fx += MVSD_AIR * sim->vx[cy / CELL][cx / CELL];
@@ -263,8 +263,8 @@ void MOVINGSOLID::MVSDGroup::update(Particle *parts, int pmap[YRES][XRES], Simul
     // In case, for example, solid was cut
     if (particle_removed && particle_ids.size() > 0) {
         parts[particle_ids[0]].flags = 1;
-        parts[particle_ids[0]].tmp3 = TO_FIXED_E(vx, PT_MVSD);
-        parts[particle_ids[0]].tmp4 = TO_FIXED_E(vy, PT_MVSD);
+        parts[particle_ids[0]].tmp3 = TO_FIXED(vx, SimulationData::CRef().elements[PT_MVSD].FixedMultiplier);
+        parts[particle_ids[0]].tmp4 = TO_FIXED(vy, SimulationData::CRef().elements[PT_MVSD].FixedMultiplier);
     }
 
     // We can approximate the center of gravity update
@@ -303,9 +303,10 @@ std::unordered_map<int, MVSDGroup> solids;
 
 // ID handling
 int get_new_state() {
+    static RNG rng;
     int new_state_id;
     do {
-        new_state_id = RNG::Ref().between(1, 10000000);
+        new_state_id = rng.between(1, 10000000);
         if (solids.find(new_state_id) == solids.end())
             break;
     } while(true);

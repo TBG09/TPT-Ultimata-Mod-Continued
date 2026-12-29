@@ -79,25 +79,19 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (!r || TYP(r) == PT_CSNS) continue;
 
 			// Get color of the particle
-			if (sim->elements[TYP(r)].Graphics) {
-				if (sim->ren->graphicscache[TYP(r)].isready) {
-					cr = sim->ren->graphicscache[TYP(r)].colr / 255.0f * sim->ren->graphicscache[TYP(r)].cola;
-					cg = sim->ren->graphicscache[TYP(r)].colg / 255.0f * sim->ren->graphicscache[TYP(r)].cola;
-					cb = sim->ren->graphicscache[TYP(r)].colb / 255.0f * sim->ren->graphicscache[TYP(r)].cola;
-				}
-				else {
-					ct = sim->elements[TYP(r)].Colour;
-					cr = PIXR(ct), cg = PIXG(ct), cb = PIXB(ct), ca = 255;
-					(*(sim->elements[TYP(r)].Graphics))(sim->ren,
-						&(sim->parts[ID(r)]), x + rx, y + ry, &useless, &ca, &cr, &cg, &cb,
-							&useless, &useless, &useless, &useless);
-					cr = cr / 255.0f * ca;
-					cg = cg / 255.0f * ca;
-					cb = cb / 255.0f * ca;
-				}
+			if (SimulationData::CRef().elements[TYP(r)].Graphics) {
+				RGB elemCol = SimulationData::CRef().elements[TYP(r)].Colour;
+				cr = elemCol.Red, cg = elemCol.Green, cb = elemCol.Blue, ca = 255;
+				GraphicsFuncContext gfctx{ nullptr, sim, sim->rng, nullptr, nullptr };
+				(*(SimulationData::CRef().elements[TYP(r)].Graphics))(gfctx,
+					&(sim->parts[ID(r)]), x + rx, y + ry, &useless, &ca, &cr, &cg, &cb,
+						&useless, &useless, &useless, &useless);
+				cr = cr / 255.0f * ca;
+				cg = cg / 255.0f * ca;
+				cb = cb / 255.0f * ca;
 			} else {
-				ct = sim->elements[TYP(r)].Colour;
-				cr = PIXR(ct), cg = PIXG(ct), cb = PIXB(ct);
+				RGB elemCol = SimulationData::CRef().elements[TYP(r)].Colour;
+				cr = elemCol.Red, cg = elemCol.Green, cb = elemCol.Blue;
 			}
 
 			// Blend dcolor
@@ -123,7 +117,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				for (ry = -2; ry <= 2; ry++)
 					if (rx || ry) {
 						r = pmap[y + ry][x + rx];
-						if (r && sim->elements[TYP(r)].Properties & PROP_CONDUCTS && parts[ID(r)].life == 0 &&
+						if (r && SimulationData::CRef().elements[TYP(r)].Properties & PROP_CONDUCTS && parts[ID(r)].life == 0 &&
 							!(TYP(r) == PT_WATR || TYP(r) == PT_SLTW || TYP(r) == PT_NTCT || TYP(r) == PT_PTCT || TYP(r) == PT_INWR))
 						{
 							parts[ID(r)].life = 4;

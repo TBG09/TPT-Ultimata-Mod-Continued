@@ -82,10 +82,10 @@ static int update(UPDATE_FUNC_ARGS)
 						}
 						break;
 					case PT_SWTR:
-						if (parts[i].life<limit && RNG::Ref().chance(50, absorbChanceDenom))
+						if (parts[i].life<limit && sim->rng.chance(50, absorbChanceDenom))
 						{
 							parts[i].life++;
-							if (RNG::Ref().chance(3, 4))
+							if (sim->rng.chance(3, 4))
 								sim->kill_part(ID(r));
 							else
 								sim->part_change_type(ID(r), x+rx, y+ry, PT_SUGR);

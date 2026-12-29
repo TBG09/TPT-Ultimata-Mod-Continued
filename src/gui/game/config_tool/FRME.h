@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -81,9 +81,7 @@ ConfigFRMEWindow::ConfigFRMEWindow(ConfigTool * tool_, Simulation * sim_, ui::Po
 	ui::Button * okayButton = make_center_button(ui::Point(Size.X / 2, Size.Y-16), ui::Point(Size.X / 2, 16), "OK");
 	okayButton->SetActionCallback({ [this] {
         // Configure new Frame
-        PropertyValue value;
-        value.Integer = input->GetOption().second;
-        sim->flood_prop(pos.X, pos.Y, offsetof(Particle, tmp), value, StructProperty::Integer);
+        sim->flood_prop(pos.X, pos.Y, AccessProperty{ FIELD_TMP, input->GetOption().second });
 
 		CloseActiveWindow();
 		SelfDestruct();
@@ -103,6 +101,6 @@ void ConfigFRMEWindow::DoDraw() {
 
 void ConfigFRMEWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }

@@ -56,14 +56,10 @@ static int update(UPDATE_FUNC_ARGS) {
 			
 			if (TYP(r) == PT_SPRK) {
 				if (parts[ID(r)].ctype == PT_PSCN) {
-					PropertyValue value;
-					value.Integer = 10;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 10 });
 				}
 				else if (parts[ID(r)].ctype == PT_NSCN) {
-					PropertyValue value;
-					value.Integer = 0;
-					sim->flood_prop(x, y, offsetof(Particle, life), value, StructProperty::Integer);
+					sim->flood_prop(x, y, AccessProperty{ FIELD_LIFE, 0 });
 				}
 			}
 		}

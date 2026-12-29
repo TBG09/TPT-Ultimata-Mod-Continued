@@ -374,7 +374,7 @@ void OptionsModel::SetIncludePressure(bool includePressure)
 
 bool OptionsModel::GetPerfectCircle()
 {
-	return Client::Ref().GetPrefBool("Brush.PerfectCircleBrush", true);
+	return GlobalPrefs::Ref().Get("Brush.PerfectCircleBrush", true);
 }
 
 void OptionsModel::SetPerfectCircle(bool perfectCircle)
@@ -385,91 +385,97 @@ void OptionsModel::SetPerfectCircle(bool perfectCircle)
 }
 
 bool OptionsModel::GetAutoSelectOppositeTool() {
-	return Client::Ref().GetPrefBool("AutoOppositeTool", true);
+	return GlobalPrefs::Ref().Get("AutoOppositeTool", true);
 }
 
 void OptionsModel::SetAutoSelectOppositeTool(bool oppositeTool) {
-	Client::Ref().SetPref("AutoOppositeTool", oppositeTool);
+	GlobalPrefs::Ref().Set("AutoOppositeTool", oppositeTool);
 	gModel->SetAutoSelectOppositeTool(oppositeTool);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetSecretModShortcut() {
-	return Client::Ref().GetPrefBool("SecretModShortcut", true);
+	return GlobalPrefs::Ref().Get("SecretModShortcut", true);
 }
 
 void OptionsModel::SetSecretModShortcut(bool enabled) {
-	Client::Ref().SetPref("SecretModShortcut", enabled);
+	GlobalPrefs::Ref().Set("SecretModShortcut", enabled);
 	gModel->SetSecretModShortcut(enabled);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetCrosshairInBrush() {
-	return Client::Ref().GetPrefBool("Brush.CrosshairInBrush", true);
+	return GlobalPrefs::Ref().Get("Brush.CrosshairInBrush", true);
 }
 
 void OptionsModel::SetCrosshairInBrush(bool enabled) {
-	Client::Ref().SetPref("Brush.CrosshairInBrush", enabled);
+	GlobalPrefs::Ref().Set("Brush.CrosshairInBrush", enabled);
 	gModel->SetCrosshairInBrush(enabled);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetHollowBrushes() {
-	return Client::Ref().GetPrefBool("Brush.HollowBrushes", true);
+	return GlobalPrefs::Ref().Get("Brush.HollowBrushes", true);
 }
 
 void OptionsModel::SetHollowBrushes(bool enabled) {
-	Client::Ref().SetPref("Brush.HollowBrushes", enabled);
+	GlobalPrefs::Ref().Set("Brush.HollowBrushes", enabled);
 	gModel->SetHollowBrushes(enabled);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetAutoHideHUD() {
-	return Client::Ref().GetPrefBool("autoHideHUD", false);
+	return GlobalPrefs::Ref().Get("autoHideHUD", false);
 }
 
 void OptionsModel::SetAutoHideHUD(bool enabled) {
-	Client::Ref().SetPref("autoHideHUD", enabled);
+	GlobalPrefs::Ref().Set("autoHideHUD", enabled);
 	gModel->SetAutoHideHUD(enabled);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetDimGlowMode() {
-	return Client::Ref().GetPrefBool("Renderer.DimGlow", false);
+	return GlobalPrefs::Ref().Get("Renderer.DimGlow", false);
 }
 
 void OptionsModel::SetDimGlowMode(bool enabled) {
-	Client::Ref().SetPref("Renderer.DimGlow", enabled);
+	GlobalPrefs::Ref().Set("Renderer.DimGlow", enabled);
 	gModel->SetDimGlowMode(enabled);
 	notifySettingsChanged();
 }
 
 int OptionsModel::GetDrawingFrequencyLimit() {
-	return ui::Engine::Ref().GetDrawingFrequencyLimit();
+	auto limit = ui::Engine::Ref().GetDrawingFrequencyLimit();
+	if (auto *explicitLimit = std::get_if<DrawLimitExplicit>(&limit))
+		return explicitLimit->value;
+	return 0;
 }
 
 void OptionsModel::SetDrawingFrequencyLimit(int limit) {
-	ui::Engine::Ref().SetDrawingFrequencyLimit(std::min(limit, ui::Engine::Ref().GetMaxDrawingFrequencyLimit()));
-	Client::Ref().SetPref("Renderer.DrawFrqLimit", int(limit));
+	if (limit <= 0)
+		ui::Engine::Ref().SetDrawingFrequencyLimit(DrawLimitDisplay{});
+	else
+		ui::Engine::Ref().SetDrawingFrequencyLimit(DrawLimitExplicit{ std::min(limit, DrawLimitExplicit::maxSane) });
+	GlobalPrefs::Ref().Set("Renderer.DrawFrqLimit", int(limit));
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetFasterRenderer() {
-	return Client::Ref().GetPrefBool("Renderer.Fast", true);
+	return GlobalPrefs::Ref().Get("Renderer.Fast", true);
 }
 
 void OptionsModel::SetFasterRenderer(bool enabled) {
-	Client::Ref().SetPref("Renderer.Fast", enabled);
+	GlobalPrefs::Ref().Set("Renderer.Fast", enabled);
 	gModel->SetFasterRenderer(enabled);
 	notifySettingsChanged();
 }
 
 bool OptionsModel::GetSoundEnabled() {
-	return Client::Ref().GetPrefBool("SoundEnabled", false); //true); *ULTIMATA97*
+	return GlobalPrefs::Ref().Get("SoundEnabled", false); //true); *ULTIMATA97*
 }
 
 void OptionsModel::SetSoundEnabled(bool enabled) {
-	Client::Ref().SetPref("SoundEnabled", enabled);
+	GlobalPrefs::Ref().Set("SoundEnabled", enabled);
 	gModel->SetSoundEnabled(enabled);
 }
 

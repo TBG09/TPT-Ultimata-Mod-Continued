@@ -70,17 +70,17 @@ static int update(UPDATE_FUNC_ARGS) {
 	if (parts[i].temp < 273.15f) {
 		sim->part_change_type(i, parts[i].x, parts[i].y, PT_ICEI);
 		parts[i].ctype = PT_BLOD;
-		parts[i].dcolour = sim->elements[PT_BLOD].Colour + 0x77000000;
+		parts[i].dcolour = SimulationData::CRef().elements[PT_BLOD].Colour.Pack() + 0x77000000;
 		return 0;
 	}
 
 	// Boiling
 	if (parts[i].temp > 273.15f + 100.0f) {
-		if (RNG::Ref().chance(1, 500))
+		if (sim->rng.chance(1, 500))
 			sim->part_change_type(i, parts[i].x, parts[i].y, PT_BRMT);
 		else {
 			sim->part_change_type(i, parts[i].x, parts[i].y, PT_WTRV);
-			parts[i].dcolour = sim->elements[PT_BLOD].Colour + 0x44000000;
+			parts[i].dcolour = SimulationData::CRef().elements[PT_BLOD].Colour.Pack() + 0x44000000;
 		}
 	}
 
@@ -99,7 +99,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			if (BOUNDS_CHECK && (rx || ry)) {
 				r = pmap[y + ry][x + rx];
 
-				if (TYP(r) == PT_SOAP && RNG::Ref().chance(1, 100)) {
+				if (TYP(r) == PT_SOAP && sim->rng.chance(1, 100)) {
 					sim->kill_part(i);
 					continue;
 				}
@@ -112,7 +112,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					// Random visocity increase if not moving fast and minimal pressure
 					if (fabs(parts[i].vx) < 0.1f && fabs(parts[i].vy) < 0.1f &&
 							fabs(sim->pv[y / CELL][x / CELL]) < 1.0f)
-						parts[i].tmp2 += RNG::Ref().between(1, 7);
+						parts[i].tmp2 += sim->rng.between(1, 7);
 					continue;
 				}
 				rt = TYP(r);
@@ -129,8 +129,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 				// Stain powders and solids
 				else if (rt != PT_ICEI && rt != PT_SNOW && rt != PT_BIZRS &&
-						(sim->elements[rt].Properties & TYPE_PART || sim->elements[rt].Properties & TYPE_SOLID)) {
-					newcolor = 0xFF000000 + sim->elements[PT_BLOD].Colour;
+						(SimulationData::CRef().elements[rt].Properties & TYPE_PART || SimulationData::CRef().elements[rt].Properties & TYPE_SOLID)) {
+					newcolor = 0xFF000000 + SimulationData::CRef().elements[PT_BLOD].Colour.Pack();
 					if (parts[ID(r)].dcolour != newcolor && parts[i].tmp > 0) {
 						--parts[i].tmp;
 						parts[ID(r)].dcolour = newcolor;
@@ -138,20 +138,20 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 				// Stain liquids
 				// Liquids get stained more, but in a diluted color
-				else if (rt != PT_BLOD && rt != PT_SOAP && rt != PT_BIZR && sim->elements[rt].Properties & TYPE_LIQUID) {
+				else if (rt != PT_BLOD && rt != PT_SOAP && rt != PT_BIZR && SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID) {
 					if (parts[i].tmp > 0) {
-						newcolor = 0xAA000000 + sim->elements[PT_BLOD].Colour;
-						if (parts[ID(r)].dcolour != newcolor && RNG::Ref().chance(1, 2)) {
+						newcolor = 0xAA000000 + SimulationData::CRef().elements[PT_BLOD].Colour.Pack();
+						if (parts[ID(r)].dcolour != newcolor && sim->rng.chance(1, 2)) {
 							--parts[i].tmp;
 							parts[ID(r)].dcolour = newcolor;
 						}
 					}
 				}
 				// Chance to kill VIRS
-				else if (RNG::Ref().chance(1, 10) && (rt == PT_VIRS || rt == PT_VRSG || rt == PT_VRSS))
+				else if (sim->rng.chance(1, 10) && (rt == PT_VIRS || rt == PT_VRSG || rt == PT_VRSS))
 					sim->kill_part(ID(r));
 				// Chance to kill BCTR
-				else if (RNG::Ref().chance(1, 10) && rt == PT_BCTR)
+				else if (sim->rng.chance(1, 10) && rt == PT_BCTR)
 					sim->kill_part(ID(r));
 			}
 

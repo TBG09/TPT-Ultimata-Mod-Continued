@@ -55,9 +55,9 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Negate any powder velocities nearby
-				if (sim->elements[rt].Properties & TYPE_PART) {
+				if (SimulationData::CRef().elements[rt].Properties & TYPE_PART) {
 					parts[ID(r)].vx = parts[ID(r)].vy = 0;
-					if (RNG::Ref().chance(1, 50) == 0) // Randomly "harden"
+					if (sim->rng.chance(1, 50) == 0) // Randomly "harden"
 						parts[i].tmp = 1;
 				}
 
@@ -87,7 +87,7 @@ static int update(UPDATE_FUNC_ARGS) {
 						break;
 					}
 					case PT_FIRE: {
-						parts[i].life = RNG::Ref().between(0, 100) + 100;
+						parts[i].life = sim->rng.between(0, 100) + 100;
 						sim->part_change_type(i, x, y, PT_FIRE);
 						break;
 					}

@@ -25,9 +25,10 @@ std::unordered_map<int, QuantumState> quantum_states;
  * Returns a new state ID that isn't already used
  */
 int get_new_state_id() {
+    static RNG rng;
     int state;
     do {
-        state = RNG::Ref().between(0, MAX_STATES);
+        state = rng.between(0, MAX_STATES);
         // State doesn't already exist
         if (quantum_states.count(state) == 0)
             break;
@@ -69,7 +70,8 @@ void observe(int state_id, int basis) {
         throw "Quantum state does not exist\n";
 
     // Pick a random quantum state to collapse to
-    double randomNum = RNG::Ref().uniform01();
+    static RNG rng;
+    double randomNum = rng.uniform01();
     double cprob = 0; // Cumulative probability
     unsigned int i = 0;
     for (; i < quantum_states[state_id].state.size(); ++i) {
@@ -319,11 +321,12 @@ void decohere_particle(Particle *parts, int i) {
 
         // Randomize the quantum state. We pick 1 number rand1 + rand2 * i
         // then pick a 2nd number where |n2|^2 + |n1|^2 = 1
-        double rand1 = 0.707 * RNG::Ref().uniform01(), rand2 = 0.707 * RNG::Ref().uniform01();
+        static RNG rng;
+        double rand1 = 0.707 * rng.uniform01(), rand2 = 0.707 * rng.uniform01();
         double number_2_adds_to = 1 - rand1 * rand1 - rand2 * rand2;
 
         // Right now rand3 and rand4 are square of their actual values
-        double rand3 = number_2_adds_to * RNG::Ref().uniform01();
+        double rand3 = number_2_adds_to * rng.uniform01();
         double rand4 = number_2_adds_to - rand3;
 
         std::complex<double> n1(rand1, rand2);

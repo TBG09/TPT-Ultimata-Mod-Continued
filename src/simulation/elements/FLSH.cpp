@@ -85,7 +85,7 @@ int Element_FLSH_update(UPDATE_FUNC_ARGS) {
 
 	// The randomization is to avoid easily burning meat and creating
 	// a more realistic crystallization effect
-	if (parts[i].temp > 110.0f + 273.15f && RNG::Ref().chance(1, 100))
+	if (parts[i].temp > 110.0f + 273.15f && sim->rng.chance(1, 100))
 		parts[i].tmp3 = (int)parts[i].temp;
 	if (parts[i].temp > parts[i].tmp3 && (parts[i].temp < 110.0f + 273.15f ||
 			parts[i].temp > 150.0f + 273.15f))
@@ -93,7 +93,7 @@ int Element_FLSH_update(UPDATE_FUNC_ARGS) {
 	
 	// Rot if dead and not cooked or frozen
 	if (parts[i].temp > 3.0f + 273.15f && parts[i].tmp3 < 40 + 273 && parts[i].tmp4 == 2
-			&& RNG::Ref().chance(1, 5000)) {
+			&& sim->rng.chance(1, 5000)) {
 		sim->part_change_type(i, x, y, PT_BCTR);
 		parts[i].ctype = 512; // Meat eating gene
 		parts[i].tmp = 0;
@@ -104,7 +104,7 @@ int Element_FLSH_update(UPDATE_FUNC_ARGS) {
 	// Death
 	// Radiation burns
 	int r = sim->photons[y][x];
-	if (r && TYP(r) != PT_JCB1 && TYP(r) != PT_NTRI && RNG::Ref().chance(1, 10)) {
+	if (r && TYP(r) != PT_JCB1 && TYP(r) != PT_NTRI && sim->rng.chance(1, 10)) {
 		parts[i].tmp4 = 2;
 		if (parts[ID(r)].temp > 273.15f + 110.0f)
 			parts[i].tmp3 = 273 + 150;
@@ -116,7 +116,7 @@ int Element_FLSH_update(UPDATE_FUNC_ARGS) {
 	if (parts[i].temp < 273.15f - 5.0f || parts[i].temp > 50.0f + 273.15f)
 		parts[i].tmp4 = 2;
 	// Lack of oxygen or nutrients
-	if ((parts[i].tmp <= 0 || parts[i].tmp2 <= 0) && RNG::Ref().chance(1, 3000))
+	if ((parts[i].tmp <= 0 || parts[i].tmp2 <= 0) && sim->rng.chance(1, 3000))
 		parts[i].tmp4 = 2;
 
 	int rx, ry, rt;
@@ -127,7 +127,7 @@ int Element_FLSH_update(UPDATE_FUNC_ARGS) {
 			r = pmap[y + ry][x + rx];
 			if (!r) {
 				// Alive flesh
-				if (parts[i].tmp4 != 2 && RNG::Ref().chance(1, 1000)) {
+				if (parts[i].tmp4 != 2 && sim->rng.chance(1, 1000)) {
 					// Create skin
 					parts[i].tmp4 = 1;
 				}

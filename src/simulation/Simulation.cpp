@@ -1353,7 +1353,8 @@ int Simulation::try_move(int i, int x, int y, int nx, int ny)
 				break;
 			case PT_PFLT:
 				if (parts[ID(r)].life > 0)
-					parts[i].ctype = Element_FILT_interactWavelengths(&parts[ID(r)], parts[i].ctype);
+					parts[i].ctype = Element_FILT_interactWavelengths(this, &parts[ID(r)], parts[i].ctype);
+				break;
 			case PT_C5:
 				if (parts[ID(r)].life > 0 && (parts[ID(r)].ctype & parts[i].ctype & 0xFFFFFFC0))
 				{
@@ -1956,7 +1957,7 @@ void Simulation::kill_part(int i, bool ignore_iwall)//kills particle number i
 	}
 
 	elementCount[t]--;
-	if (sys_pause)
+	if (InBounds(x, y))
 		density_map[y / DENSITY_CELL][x / DENSITY_CELL]--;
 
 	parts.Free(i);
@@ -2140,7 +2141,7 @@ int Simulation::create_part(int p, int x, int y, int t, int v)
 	parts[i].x = (float)x;
 	parts[i].y = (float)y;
 
-	if (sys_pause)
+	if (InBounds(x, y))
 		density_map[y / DENSITY_CELL][x / DENSITY_CELL]++;
 
 	//and finally set the pmap/photon maps to the newly created particle

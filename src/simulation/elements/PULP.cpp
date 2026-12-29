@@ -59,7 +59,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			int r = pmap[y + ry][x + rx];
 			if (!r) continue;
 			int rt = TYP(r);
-			bool is_water = sim->elements[rt].Properties & PROP_WATER || rt == PT_WTRV;
+			bool is_water = SimulationData::CRef().elements[rt].Properties & PROP_WATER || rt == PT_WTRV;
 		
 			if (parts[i].life < 40000 && is_water) {
 				parts[i].life += 100;

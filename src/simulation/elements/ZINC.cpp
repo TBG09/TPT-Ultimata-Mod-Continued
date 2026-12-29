@@ -48,7 +48,7 @@ void Element::Element_ZINC() {
 
 static int update(UPDATE_FUNC_ARGS) {
 	// 5 pressure, + 1 for every 20 degrees above 0 C
-	if (sim->pv[y / CELL][x / CELL] > 5.0f + (parts[i].temp - 273.15f) / 20.0f && RNG::Ref().chance(1, 10)) {
+	if (sim->pv[y / CELL][x / CELL] > 5.0f + (parts[i].temp - 273.15f) / 20.0f && sim->rng.chance(1, 10)) {
 		sim->part_change_type(i, x, y, PT_BRMT);
 		return 1;
 	}

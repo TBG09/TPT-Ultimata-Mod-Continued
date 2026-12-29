@@ -1,3 +1,5 @@
+#include "SimulationConfig.h"
+#include "simulation/SimulationData.h"
 #include "simulation/circuits/framework.h"
 #include "simulation/circuits/resistance.h"
 #include "simulation/CoordStack.h"
@@ -8,13 +10,13 @@
 bool can_be_skeleton(int i, Simulation * sim) {
     int typ = sim->parts[i].type;
     if (!typ) return false;
-    return sim->elements[typ].Properties & TYPE_SOLID ||
+    return SimulationData::CRef().elements[typ].Properties & TYPE_SOLID ||
         (fabs(sim->parts[i].vx) < 1.0f && fabs(sim->parts[i].vy) < 1.0f);
 }
 
 bool can_be_node(int i, Simulation * sim) {
     int typ = sim->parts[i].type;
-    return sim->elements[typ].Properties & TYPE_SOLID || (typ == PT_CRBN && sim->parts[i].tmp2);
+    return SimulationData::CRef().elements[typ].Properties & TYPE_SOLID || (typ == PT_CRBN && sim->parts[i].tmp2);
 }
 
 /**

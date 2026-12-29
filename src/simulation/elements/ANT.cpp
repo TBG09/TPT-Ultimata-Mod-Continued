@@ -85,7 +85,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				if (TYP(r) == PT_SUGR || TYP(r) == PT_HONY || TYP(r) == PT_SEED || TYP(r) == PT_SWTR)
 					sim->kill_part(ID(r));
 				// Drown
-				else if (sim->elements[TYP(r)].Properties & TYPE_LIQUID) {
+				else if (SimulationData::CRef().elements[TYP(r)].Properties & TYPE_LIQUID) {
 					sim->kill_part(i);
 					return 1;
 				}
@@ -140,7 +140,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		int orgtmp = parts[ID(r)].tmp2;
 		if (!state) { // Turn randomly left or right
 			parts[ID(r)].tmp2 = 2;
-			parts[i].tmp = (parts[i].tmp + (RNG::Ref().chance(1, 2) ? 3 : 5)) % 4;
+			parts[i].tmp = (parts[i].tmp + (sim->rng.chance(1, 2) ? 3 : 5)) % 4;
 		} else { // Continue straight
 			parts[ID(r)].tmp2 = 1;
 		}

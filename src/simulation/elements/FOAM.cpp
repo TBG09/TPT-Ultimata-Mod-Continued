@@ -57,7 +57,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		return 1;
 	}
 
-	if (parts[i].tmp > 0 && RNG::Ref().chance(1, 10)) {
+	if (parts[i].tmp > 0 && sim->rng.chance(1, 10)) {
 		int rx, ry, r;
 		for (rx = -1; rx <= 1; rx++)
 		for (ry = -1; ry <= 1; ry++)

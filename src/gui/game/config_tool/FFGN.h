@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 
@@ -94,7 +94,7 @@ ConfigFFGNWindow::ConfigFFGNWindow(ConfigTool * tool_, Simulation * sim_, ui::Po
     ctype_val = sim->parts[pid].ctype;
     ctype = make_left_textbox(ui::Point(8, 56), ui::Point(Size.X - 16, 16), "", "NONE");
     ELEMENT_INPUT(ctype, ctype_val)
-    String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+    String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
     ctype->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
     AddComponent(ctype);
 
@@ -159,19 +159,19 @@ void ConfigFFGNWindow::DoDraw() {
     Graphics * g = GetGraphics();
 
     if (shape->GetOption().second == 0) // Circle
-        g->drawcircle(pos.X, pos.Y, distance, distance, 25, 200, 255, 185);
+        g->BlendEllipse({ pos.X, pos.Y }, { distance, distance }, RGBA(25, 200, 255, 185));
     else if (shape->GetOption().second == 1) // Rectangle
-        g->drawrect(pos.X - distance, pos.Y - distance, 2 * distance, 2 * distance, 25, 200, 255, 185);
-    g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-    g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+        g->BlendRect(RectSized<int>({ pos.X - distance, pos.Y - distance }, { 2 * distance, 2 * distance }), RGBA(25, 200, 255, 185));
+    g->DrawFilledRect(RectSized<int>({ XRES, 0 }, { WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+    g->DrawFilledRect(RectSized<int>({ 0, YRES - 1 }, { WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
     
     ui::Window::DoDraw();
 }
 
 void ConfigFFGNWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
 }
 
 void ConfigFFGNWindow::DoMouseMove(int x, int y, int dx, int dy) {

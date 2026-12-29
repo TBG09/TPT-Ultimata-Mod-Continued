@@ -1,4 +1,4 @@
-#include "gui/game/Tool.h"
+#include "gui/game/tool/Tool.h"
 
 #include "simulation/Simulation.h"
 #include "simulation/ElementCommon.h"
@@ -30,8 +30,8 @@ public:
 	ConfigPSTNWindow(ConfigTool *tool_, Simulation *sim_, ui::Point partpos);
     void OnDraw() override {
         Graphics * g = GetGraphics();
-        g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-        g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+        g->DrawFilledRect(RectSized<int>({ Position.X - 2, Position.Y - 2 }, { Size.X + 3, Size.Y + 3 }), 0x000000_rgb);
+        g->BlendRect(RectSized<int>({ Position.X, Position.Y }, { Size.X, Size.Y }), RGBA(200, 200, 200, 255));
     }
 	void DoMouseUp(int x, int y, unsigned button) override {
         ui::Window::DoMouseUp(x, y, button);
@@ -73,7 +73,7 @@ ConfigPSTNWindow::ConfigPSTNWindow(ConfigTool * tool_, Simulation * sim_, ui::Po
 	int pr = sim->pmap[pos.Y][pos.X];
 	pid = ID(pr);
 
-	messageLabel = make_left_label(ui::Point(4, 5), ui::Point(Size.X - 8, 15), "Config " + sim->elements[TYP(pr)].Name);
+	messageLabel = make_left_label(ui::Point(4, 5), ui::Point(Size.X - 8, 15), "Config " + SimulationData::CRef().elements[TYP(pr)].Name);
 	messageLabel->SetTextColour(style::Colour::InformationTitle);
 	AddComponent(messageLabel);
 
@@ -100,7 +100,7 @@ ConfigPSTNWindow::ConfigPSTNWindow(ConfigTool * tool_, Simulation * sim_, ui::Po
 
     ctype = make_left_textbox(ui::Point(Size.X / 2 - 4, 56), ui::Point(Size.X / 2 - 8, 16), "", "NONE");
     ctype_val = sim->parts[pid].ctype;
-    String elename_temp = sim->ElementResolve(sim->parts[pid].ctype, -1);
+    String elename_temp = SimulationData::CRef().ElementResolve(sim->parts[pid].ctype, -1);
     ctype->SetText((!elename_temp.size() || elename_temp == "Empty") ? "" : elename_temp);
 
     ELEMENT_INPUT(ctype, ctype_val)
@@ -129,13 +129,13 @@ void ConfigPSTNWindow::DoDraw() {
     // Draw the line indicating direction
     Graphics *g = GetGraphics();
 
-    g->drawcircle(pos.X, pos.Y, 1, 1, 255, 255, 255, 255);
-    g->draw_line(pos.X, pos.Y + 1, pos.X, pos.Y + tmp2_val, 255, 0, 0, 160);
-    g->draw_line(pos.X, pos.Y - 1, pos.X, pos.Y - tmp2_val, 255, 0, 0, 160);
-    g->draw_line(pos.X - 1, pos.Y, pos.X + tmp2_val, pos.Y, 255, 0, 0, 160);
-    g->draw_line(pos.X + 1, pos.Y, pos.X - tmp2_val, pos.Y, 255, 0, 0, 160);
+    g->BlendEllipse({ pos.X, pos.Y }, { 1, 1 }, RGBA(255, 255, 255, 255));
+    g->BlendLine({ pos.X, pos.Y + 1 }, { pos.X, pos.Y + tmp2_val }, RGBA(255, 0, 0, 160));
+    g->BlendLine({ pos.X, pos.Y - 1 }, { pos.X, pos.Y - tmp2_val }, RGBA(255, 0, 0, 160));
+    g->BlendLine({ pos.X - 1, pos.Y }, { pos.X + tmp2_val, pos.Y }, RGBA(255, 0, 0, 160));
+    g->BlendLine({ pos.X + 1, pos.Y }, { pos.X - tmp2_val, pos.Y }, RGBA(255, 0, 0, 160));
 
-    g->clearrect(XRES, 0, WINDOWW - XRES, WINDOWH);
-    g->clearrect(0, YRES - 1, WINDOWW, WINDOWH - YRES + 1);
+    g->DrawFilledRect(RectSized<int>({ XRES, 0 }, { WINDOWW - XRES, WINDOWH }), 0x000000_rgb);
+    g->DrawFilledRect(RectSized<int>({ 0, YRES - 1 }, { WINDOWW, WINDOWH - YRES + 1 }), 0x000000_rgb);
     ui::Window::DoDraw();
 }

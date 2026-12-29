@@ -76,7 +76,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			}
 
 			// Kill ANT
-			else if (rt == PT_ANT && RNG::Ref().chance(1, 200))
+			else if (rt == PT_ANT && sim->rng.chance(1, 200))
 				sim->part_change_type(ID(r), x + rx, y + ry, PT_DUST);
 		}
 
@@ -84,8 +84,7 @@ static int update(UPDATE_FUNC_ARGS) {
 }
 
 static int molten_graphics(GRAPHICS_FUNC_ARGS) {
-	*pixel_mode |= PMODE_BLUR;
-	cpart->dcolour = 0x0;
+	*pixel_mode |= PMODE_BLUR | NO_DECO;
 
 	if (cpart->temp < 200.0f + 273.15f) {
 		*colr = 156;

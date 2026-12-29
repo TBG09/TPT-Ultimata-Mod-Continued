@@ -5,6 +5,7 @@
 int Element_THOR_update(UPDATE_FUNC_ARGS);
 static int updateLegacy(UPDATE_FUNC_ARGS);
 static int graphics(GRAPHICS_FUNC_ARGS);
+void Element_FIRE_create(ELEMENT_CREATE_FUNC_ARGS);
 
 void Element::Element_FIRE()
 {
@@ -304,7 +305,7 @@ int Element_FIRE_update(UPDATE_FUNC_ARGS)
 						}
 					}
 					else if (rt == PT_TMRM && parts[i].ctype == PT_TMRM) {
-						if (parts[ID(r)].temp > sim->elements[PT_TMRM].HighTemperature) {
+						if (parts[ID(r)].temp > SimulationData::CRef().elements[PT_TMRM].HighTemperature) {
 							sim->part_change_type(ID(r), x+rx, y+ry, PT_LAVA);
 							parts[ID(r)].ctype = PT_TMRM;
 						}
@@ -321,7 +322,7 @@ int Element_FIRE_update(UPDATE_FUNC_ARGS)
 						 rt == PT_DTEC || rt == PT_TSNS || rt == PT_LDTC || rt == PT_PSNS ||
 						 rt == PT_PDTC || rt == PT_TRBN || rt == PT_PSTN || rt == PT_FRAY ||
 						 rt == PT_FILT || rt == PT_HEAC || rt == PT_LSNS ||
-						 sim->elements[rt].MenuSection == SC_POWERED))
+						 SimulationData::CRef().elements[rt].MenuSection == SC_POWERED))
 						sim->part_change_type(ID(r), x, y, PT_BREC);
 					else if (parts[i].ctype == PT_ROCK && rt == PT_LAVA && parts[ID(r)].ctype == PT_GOLD && parts[ID(r)].tmp == 0 &&
 						sim->pv[y / CELL][x / CELL] >= 50 && sim->rng.chance(1, 10000)) // Produce GOLD veins/clusters
@@ -418,7 +419,7 @@ static int updateLegacy(UPDATE_FUNC_ARGS)
 						sim->part_change_type(i,x,y,PT_STNE);
 					}
 				}
-				if (sim->elements[rt].Properties & PROP_WATER)
+				if (SimulationData::CRef().elements[rt].Properties & PROP_WATER)
 				{
 					sim->kill_part(ID(r));
 					if (t==PT_FIRE)

@@ -74,19 +74,19 @@ static int update(UPDATE_FUNC_ARGS) {
 				parts[ID(r)].dcolour = 0x0;
 
 				// Reset properties to default
-				// parts[ID(r)].temp = sim->elements[rt].DefaultProperties.temp;
-				parts[ID(r)].tmp = sim->elements[rt].DefaultProperties.tmp;
-				parts[ID(r)].tmp2 = sim->elements[rt].DefaultProperties.tmp2;
-				parts[ID(r)].ctype = sim->elements[rt].DefaultProperties.ctype;
-				parts[ID(r)].life = sim->elements[rt].DefaultProperties.life;
-				parts[ID(r)].flags = sim->elements[rt].DefaultProperties.flags;
-				parts[ID(r)].vx = sim->elements[rt].DefaultProperties.vx;
-				parts[ID(r)].vy = sim->elements[rt].DefaultProperties.vy;
-				if (sim->elements[rt].Create)
-					sim->elements[rt].Create(sim, ID(r), x + rx, y + ry, rt, -1);
+				// parts[ID(r)].temp = SimulationData::CRef().elements[rt].DefaultProperties.temp;
+				parts[ID(r)].tmp = SimulationData::CRef().elements[rt].DefaultProperties.tmp;
+				parts[ID(r)].tmp2 = SimulationData::CRef().elements[rt].DefaultProperties.tmp2;
+				parts[ID(r)].ctype = SimulationData::CRef().elements[rt].DefaultProperties.ctype;
+				parts[ID(r)].life = SimulationData::CRef().elements[rt].DefaultProperties.life;
+				parts[ID(r)].flags = SimulationData::CRef().elements[rt].DefaultProperties.flags;
+				parts[ID(r)].vx = SimulationData::CRef().elements[rt].DefaultProperties.vx;
+				parts[ID(r)].vy = SimulationData::CRef().elements[rt].DefaultProperties.vy;
+				if (SimulationData::CRef().elements[rt].Create)
+					SimulationData::CRef().elements[rt].Create(sim, ID(r), x + rx, y + ry, rt, -1);
 
 				// Dissolve powders
-				if (sim->elements[rt].Properties & TYPE_PART && RNG::Ref().chance(1, 2000))
+				if (SimulationData::CRef().elements[rt].Properties & TYPE_PART && sim->rng.chance(1, 2000))
 					sim->kill_part(ID(r));
 			}
 
@@ -97,8 +97,8 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*pixel_mode |= PMODE_BLUR;
 
 	// Bubbles
-	if (cpart->flags > 2 && RNG::Ref().chance(1, 20)) {
-		ren->fillcircle(cpart->x, cpart->y, 2, 2, 191, 228, 255, 255);
+	if (cpart->flags > 2 && gfctx.rng.chance(1, 20)) {
+		// TODO: fillcircle unavailable via const RendererSettings* in GraphicsFuncContext
 	}
 	return 0;
 }

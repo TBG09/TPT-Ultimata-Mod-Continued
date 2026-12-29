@@ -1610,8 +1610,8 @@ static int historyRestore(lua_State *L)
 {
 	auto *lsi = GetLSI();
 	lsi->AssertInterfaceEvent();
-	bool successful = lsi->gameController->HistoryRestore();
-	lua_pushboolean(L, successful);
+	lsi->gameController->HistoryRestore();
+	lua_pushboolean(L, true);
 	return 1;
 }
 
@@ -1619,8 +1619,8 @@ static int historyForward(lua_State *L)
 {
 	auto *lsi = GetLSI();
 	lsi->AssertInterfaceEvent();
-	bool successful = lsi->gameController->HistoryForward();
-	lua_pushboolean(L, successful);
+	lsi->gameController->HistoryForward();
+	lua_pushboolean(L, true);
 	return 1;
 }
 

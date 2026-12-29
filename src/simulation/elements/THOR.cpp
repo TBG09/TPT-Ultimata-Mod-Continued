@@ -60,7 +60,7 @@ int Element_THOR_update(UPDATE_FUNC_ARGS) {
 
 	// Depelted, slowly turn into RADN
 	// Type check == PT_THOR since update is called in PT_FIRE for LAVA
-	if (!parts[i].tmp && parts[i].type == PT_THOR && RNG::Ref().chance(1, 200)) {
+	if (!parts[i].tmp && parts[i].type == PT_THOR && sim->rng.chance(1, 200)) {
 		sim->part_change_type(i, x, y, PT_RADN);
 		return 1;
 	}
@@ -70,7 +70,7 @@ int Element_THOR_update(UPDATE_FUNC_ARGS) {
 	for (rx = -1; rx < 2; rx++)
 	for (ry = -1; ry < 2; ry++)
 		if (BOUNDS_CHECK && (rx || ry)) {
-			if (parts[i].tmp2 > 0 && RNG::Ref().chance(1, 8)) {
+			if (parts[i].tmp2 > 0 && sim->rng.chance(1, 8)) {
 				parts[i].tmp2--;
 				int ni = sim->create_part(-3, x + rx, y + ry, PT_NEUT);
 				if (ni >= 0) parts[ni].temp = parts[i].temp;
@@ -91,7 +91,7 @@ int Element_THOR_update(UPDATE_FUNC_ARGS) {
 			}
 
 			// NEUT: 1/15 chance to create more NEUT
-			else if (rt == PT_NEUT && parts[i].tmp && RNG::Ref().chance(1, 15)) {
+			else if (rt == PT_NEUT && parts[i].tmp && sim->rng.chance(1, 15)) {
 				parts[i].tmp2 += 2;
 				parts[i].temp += 130.0f;
 				parts[i].tmp--;

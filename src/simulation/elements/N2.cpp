@@ -83,7 +83,7 @@ static int update(UPDATE_FUNC_ARGS) {
 		}
 
 	if (hygn_count == 3 && sim->pv[y / CELL][x / CELL] > 20.0f && parts[i].temp > 100.0f + 273.15f
-			&& RNG::Ref().chance(1, catalyst ? 200 : 20000)) {
+			&& sim->rng.chance(1, catalyst ? 200 : 20000)) {
 		sim->part_change_type(i, x, y, PT_AMNA);
 		parts[i].temp += 5.0f;
 		for (int i = 0; i < 3; i++) {

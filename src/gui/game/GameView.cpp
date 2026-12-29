@@ -19,6 +19,7 @@
 #include "client/SaveInfo.h"
 #include "client/SaveFile.h"
 #include "client/Client.h"
+#include "prefs/GlobalPrefs.h"
 #include "client/GameSave.h"
 #include "common/platform/Platform.h"
 #include "graphics/Graphics.h"
@@ -2267,7 +2268,7 @@ void GameView::OnDraw()
 	// Modify the following alpha values if you're changing this:
 	// - There are 2 alpha values below, one for left side with FPS and time, one for sim data
 	// - The [HOLLOW BRUSH] indicator in gui/game/Brush.cpp
-	bool shouldHideHUD = Client::Ref().GetPrefBool("autoHideHUD", false) && c->PointTranslate(currentMouse).Y < 100;
+	bool shouldHideHUD = GlobalPrefs::Ref().Get("autoHideHUD", false) && c->PointTranslate(currentMouse).Y < 100;
 	
 	Graphics * g = GetGraphics();
 
@@ -2627,9 +2628,9 @@ void GameView::OnDraw()
 
 		String built = sampleInfo2.Build();
 		if (built.size()) {
-			int textWidth3 = Graphics::textwidth(built);
-			g->fillrect(XRES - 20 - textWidth3, 41, textWidth3 + 8, 15, 0, 0, 0, alpha*0.5f);
-			g->drawtext(XRES - 16 - textWidth3, 44, built, 255, 255, 255, alpha*0.75f);
+			int textWidth3 = Graphics::TextSize(built).X - 1;
+			g->BlendFilledRect(RectSized(Vec2{ XRES - 20 - textWidth3, 41 }, Vec2{ textWidth3 + 8, 15 }), 0x000000_rgb .WithAlpha(int(alpha * 0.5f)));
+			g->BlendText({ XRES - 16 - textWidth3, 44 }, built, 0xFFFFFF_rgb .WithAlpha(int(alpha * 0.75f)));
 		}
 
 		// 4th line where it displays the pvag and stuff
@@ -2651,9 +2652,9 @@ void GameView::OnDraw()
 
 		built = sampleInfo3.Build();
 		if (built.size()) {
-			int textWidth4 = Graphics::textwidth(built);
-			g->fillrect(XRES - 20 - textWidth4, 56, textWidth4 + 8, 15, 0, 0, 0, alpha*0.5f);
-			g->drawtext(XRES - 16 - textWidth4, 58, built, 255, 255, 255, alpha*0.75f);
+			int textWidth4 = Graphics::TextSize(built).X - 1;
+			g->BlendFilledRect(RectSized(Vec2{ XRES - 20 - textWidth4, 56 }, Vec2{ textWidth4 + 8, 15 }), 0x000000_rgb .WithAlpha(int(alpha * 0.5f)));
+			g->BlendText({ XRES - 16 - textWidth4, 58 }, built, 0xFFFFFF_rgb .WithAlpha(int(alpha * 0.75f)));
 		}
 
 		if (wavelengthGfx)
@@ -2904,13 +2905,13 @@ void GameView::OnDraw()
 	// FPS options
 	if (fpsSettingsPanelOpen) {
 		int fpsx = WINDOWW - 33 - FPSWINDOWW, fpsy = WINDOWH - 16 * 19;
-		g->fillrect(fpsx, fpsy, FPSWINDOWW, FPSWINDOWH, 0, 0, 0, 210);
+		g->BlendFilledRect(RectSized(Vec2{ fpsx, fpsy }, Vec2{ FPSWINDOWW, FPSWINDOWH }), 0x000000_rgb .WithAlpha(210));
 
 		// Border of the little rect
-		g->draw_line(fpsx, fpsy, fpsx + FPSWINDOWW, fpsy, 255, 255, 255, 50);
-		g->draw_line(fpsx, fpsy + FPSWINDOWH, fpsx + FPSWINDOWW, fpsy + FPSWINDOWH, 255, 255, 255, 50);
-		g->draw_line(fpsx, fpsy, fpsx, fpsy + FPSWINDOWH, 255, 255, 255, 50);
-		g->draw_line(fpsx + FPSWINDOWW - 2, fpsy, fpsx + FPSWINDOWW - 2, fpsy + FPSWINDOWH, 255, 255, 255, 50);
+		g->BlendLine({ fpsx, fpsy }, { fpsx + FPSWINDOWW, fpsy }, 0xFFFFFF_rgb .WithAlpha(50));
+		g->BlendLine({ fpsx, fpsy + FPSWINDOWH }, { fpsx + FPSWINDOWW, fpsy + FPSWINDOWH }, 0xFFFFFF_rgb .WithAlpha(50));
+		g->BlendLine({ fpsx, fpsy }, { fpsx, fpsy + FPSWINDOWH }, 0xFFFFFF_rgb .WithAlpha(50));
+		g->BlendLine({ fpsx + FPSWINDOWW - 2, fpsy }, { fpsx + FPSWINDOWW - 2, fpsy + FPSWINDOWH }, 0xFFFFFF_rgb .WithAlpha(50));
 
 		// Update fps gauge every 100 ms
 		if (std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - time_last_fps_measurement).count()
@@ -2934,15 +2935,20 @@ void GameView::OnDraw()
 		int liney1, liney2, py1 = -1, py2 = -1;
 
 		// Top and bottom basis line
-		g->draw_line(fpsx + graph_padding, fpsy + graph_padding, fpsx + FPSWINDOWW - graph_padding, fpsy + graph_padding, 
-			255, 0, 0, 205);
-		g->draw_line(fpsx + graph_padding, fpsy + graph_padding + graph_height, fpsx + FPSWINDOWW - graph_padding,
-			fpsy + graph_padding + graph_height, 
-			55, 55, 55, 205);
+		g->BlendLine({ fpsx + graph_padding, fpsy + graph_padding }, { fpsx + FPSWINDOWW - graph_padding, fpsy + graph_padding },
+			0xFF0000_rgb .WithAlpha(205));
+		g->BlendLine({ fpsx + graph_padding, fpsy + graph_padding + graph_height }, { fpsx + FPSWINDOWW - graph_padding,
+			fpsy + graph_padding + graph_height },
+			RGB(55, 55, 55).WithAlpha(205));
+
+		float fpsLimitVal = 60.0f;
+		auto curFpsLimit = ui::Engine::Ref().GetFpsLimit();
+		if (auto *explicitLimit = std::get_if<FpsLimitExplicit>(&curFpsLimit))
+			fpsLimitVal = explicitLimit->value;
 
 		for (unsigned int i = 0; i < fps_size; ++i) {
-			liney1 = (1.0f - fps_history[i] / ui::Engine::Ref().FpsLimit) * graph_height + fpsy + graph_padding;
-			liney2 = (1.0f - (float)part_history[i] / (NPART)) * graph_height + fpsy + graph_padding;
+			liney1 = int((1.0f - fps_history[i] / fpsLimitVal) * graph_height + fpsy + graph_padding);
+			liney2 = int((1.0f - (float)part_history[i] / (NPART)) * graph_height + fpsy + graph_padding);
 
 			if (py1 < 0) py1 = liney1;
 			if (py2 < 0) py2 = liney2;
@@ -2950,22 +2956,20 @@ void GameView::OnDraw()
 			if (liney2 < fpsy + graph_padding)
 				liney2 = fpsy + graph_padding;
 
-			g->draw_line(fpsx + graph_padding + chunkw * i, py1, fpsx + graph_padding + chunkw * (i + 1), liney1, 255, 255, 0, 235);
-			g->draw_line(fpsx + graph_padding + chunkw * i, py2, fpsx + graph_padding + chunkw * (i + 1), liney2, 0, 100, 255, 235);
-			// g->fillrect(fpsx + graph_padding + chunkw * i, liney, chunkw, (fps_history[i] / ui::Engine::Ref().FpsLimit) * graph_height,
-			// 	255, 255, 0, 205);
+			g->BlendLine({ fpsx + graph_padding + chunkw * (int)i, py1 }, { fpsx + graph_padding + chunkw * (int)(i + 1), liney1 }, 0xFFFF00_rgb .WithAlpha(235));
+			g->BlendLine({ fpsx + graph_padding + chunkw * (int)i, py2 }, { fpsx + graph_padding + chunkw * (int)(i + 1), liney2 }, RGB(0, 100, 255).WithAlpha(235));
 			py1 = liney1;
 			py2 = liney2;
 		}
 
-		g->drawtext(fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding, "Target FPS", 255, 0, 0, 255);
-		g->drawtext(fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding + 12, "Actual FPS", 255, 255, 0, 255);
-		g->drawtext(fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding + 24, "Particles", 0, 100, 255, 255);
+		g->BlendText({ fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding }, "Target FPS", 0xFF0000_rgb .WithAlpha(255));
+		g->BlendText({ fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding + 12 }, "Actual FPS", 0xFFFF00_rgb .WithAlpha(255));
+		g->BlendText({ fpsx + graph_padding, fpsy + graph_height + 2 * graph_padding + 24 }, "Particles", RGB(0, 100, 255).WithAlpha(255));
 	}
 
 	// Clear menu areas, to ensure particle graphics don't overlap
-	memset(g->vid+((XRES+BARSIZE)*YRES), 0, (PIXELSIZE*(XRES+BARSIZE))*MENUSIZE);
-	g->clearrect(XRES, 1, BARSIZE, YRES-1);
+	g->DrawFilledRect(RectSized(Vec2{ 0, YRES }, Vec2{ XRES + BARSIZE, MENUSIZE }), 0x000000_rgb);
+	g->DrawFilledRect(RectSized(Vec2{ XRES, 1 }, Vec2{ BARSIZE, YRES - 1 }), 0x000000_rgb);
 
 	//Tooltips
 	if(infoTipPresence)

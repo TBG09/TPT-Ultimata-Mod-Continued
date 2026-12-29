@@ -85,7 +85,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	// If target location is a liquid or GAS swap places
 	r = pmap[ty][tx];
 	rt = TYP(r);
-	if (r && (sim->elements[rt].Properties & TYPE_LIQUID || sim->elements[rt].Properties & TYPE_GAS)) {
+	if (r && (SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID || SimulationData::CRef().elements[rt].Properties & TYPE_GAS)) {
 		parts[i].x = parts[ID(r)].x;
 		parts[i].y = parts[ID(r)].y;
 		parts[ID(r)].x = x;
@@ -105,8 +105,8 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 				
 				// Explode on contact
-				if (rt != PT_MSSL && (sim->elements[rt].Properties & TYPE_SOLID ||
-					sim->elements[rt].Properties & TYPE_PART || rt == PT_FFLD)) {
+				if (rt != PT_MSSL && (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID ||
+					SimulationData::CRef().elements[rt].Properties & TYPE_PART || rt == PT_FFLD)) {
 					sim->part_change_type(i, x, y, PT_BOMB);
 					DETONATE
 					return 0;

@@ -1,18 +1,19 @@
 #include "simulation/ToolCommon.h"
 #include "simulation/ElementCommon.h"
 
-static int perform(Simulation * sim, Particle * cpart, int x, int y, int brushX, int brushY, float strength);
+static int perform(SimTool *tool, Simulation * sim, Particle * cpart, int x, int y, int brushX, int brushY, float strength);
 
 void SimTool::Tool_ERODE() {
 	Identifier = "DEFAULT_TOOL_EROD";
 	Name = "EROD";
-	Colour = PIXPACK(0xcc361f);
+	Colour = 0xcc361f_rgb;
 	Description = "Erode the edges of solids and powders.";
     Perform = &perform;
 }
 
-static int perform(Simulation * sim, Particle * cpart, int x, int y, int brushX, int brushY, float strength) {
-	if (!cpart || !(sim->elements[cpart->type].Properties & TYPE_PART || sim->elements[cpart->type].Properties & TYPE_SOLID))
+static int perform(SimTool *tool, Simulation * sim, Particle * cpart, int x, int y, int brushX, int brushY, float strength) {
+	auto &elements = SimulationData::CRef().elements;
+	if (!cpart || !(elements[cpart->type].Properties & TYPE_PART || elements[cpart->type].Properties & TYPE_SOLID))
 		return 0;
 	
     bool has_edge = false;
@@ -28,7 +29,7 @@ static int perform(Simulation * sim, Particle * cpart, int x, int y, int brushX,
     if (!has_edge)
         return 0;
 
-    if (RNG::Ref().chance(1, 100))
+    if (sim->rng.chance(1, 100))
         sim->kill_part(ID(sim->pmap[y][x]));
 	return 1;
 }

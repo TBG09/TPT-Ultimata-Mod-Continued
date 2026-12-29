@@ -182,7 +182,7 @@ void GameController::HistoryRestore()
 	// This way ctrl+y will always bring you back to the point right before your last ctrl+z
 	if (historyPosition == history.size())
 	{
-		Snapshot * newSnap = gameModel->GetSimulation()->CreateSnapshot();
+		Snapshot * newSnap = gameModel->GetSimulation()->CreateSnapshot().release();
 		if (newSnap)
 			newSnap->Authors = Client::Ref().GetAuthorInfo();
 		delete gameModel->GetRedoHistory();
@@ -199,7 +199,7 @@ void GameController::HistorySnapshot()
 {
 	std::deque<Snapshot*> history = gameModel->GetHistory();
 	unsigned int historyPosition = gameModel->GetHistoryPosition();
-	Snapshot * newSnap = gameModel->GetSimulation()->CreateSnapshot();
+	Snapshot * newSnap = gameModel->GetSimulation()->CreateSnapshot().release();
 	if (newSnap)
 	{
 		newSnap->Authors = Client::Ref().GetAuthorInfo();
@@ -1209,32 +1209,32 @@ void GameController::SetActiveTool(int toolSelection, Tool * tool) {
 		Tool * temp = gameModel->GetActiveTool(1);
 		bool should_set_previous_tool = true;
 
-		if (tool->GetName() == "HEAT")
+		if (tool->Name == "HEAT")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_COOL"));
-		else if (tool->GetName() == "COOL")
+		else if (tool->Name == "COOL")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_HEAT"));
 
-		else if (tool->GetName() == "AIR")
+		else if (tool->Name == "AIR")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_VAC"));
-		else if (tool->GetName() == "VAC")
+		else if (tool->Name == "VAC")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_AIR"));
 
-		else if (tool->GetName() == "PGRV")
+		else if (tool->Name == "PGRV")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_NGRV"));
-		else if (tool->GetName() == "NGRV")
+		else if (tool->Name == "NGRV")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_PGRV"));
 
-		else if (tool->GetName() == "FAST")
+		else if (tool->Name == "FAST")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_SLOW"));
-		else if (tool->GetName() == "SLOW")
+		else if (tool->Name == "SLOW")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_FAST"));
 
-		else if (tool->GetName() == "AMBP")
+		else if (tool->Name == "AMBP")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_AMBM"));
-		else if (tool->GetName() == "AMBM")
+		else if (tool->Name == "AMBM")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_TOOL_AMBP"));
 
-		else if (tool->GetIdentifier().BeginsWith("DEFAULT_WL") && tool->GetIdentifier() != "DEFAULT_WL_ERASE")
+		else if (tool->Identifier.BeginsWith("DEFAULT_WL") && tool->Identifier != "DEFAULT_WL_ERASE")
 			gameModel->SetActiveTool(1, gameModel->GetToolFromIdentifier("DEFAULT_WL_ERASE"));
 
 		// Reset to original tool
@@ -1512,7 +1512,6 @@ void GameController::OpenModOptions()
 {
 	options = new OptionsController(gameModel, true, [this] {
 		gameModel->UpdateQuickOptions();
-		Client::Ref().WritePrefs();
 	});
 	ui::Engine::Ref().ShowWindow(options->GetView());
 }

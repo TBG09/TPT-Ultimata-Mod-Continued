@@ -1,12 +1,13 @@
-#include "Tool.h"
+#include "tool/Tool.h"
 
 #include "simulation/Simulation.h"
+#include "simulation/SimulationData.h"
 
 #include "gui/Style.h"
 #include "gui/game/GameModel.h"
 #include "gui/interface/Button.h"
 #include "gui/interface/DropDown.h"
-#include "gui/interface/Keys.h"
+#include <SDL.h>
 #include "gui/interface/Label.h"
 #include "gui/interface/ScrollPanel.h"
 #include "gui/interface/Textbox.h"
@@ -15,6 +16,7 @@
 #include "graphics/Graphics.h"
 #include "gui/interface/Engine.h"
 #include "client/Client.h"
+#include "prefs/GlobalPrefs.h"
 #include "gui/game/config_tool/util.h"
 #include "gui/interface/TextWrapper.h"
 
@@ -97,13 +99,13 @@ public:
         texter_fonts[font->GetOption().second]->draw_sim(lines,
             justification->GetOption().second,
             text_spacing_options[spacing->GetOption().second].second,
-            sim->GetParticleType(element.ToUtf8()),
+            SimulationData::CRef().GetParticleType(element.ToUtf8()),
             textPosition.X, textPosition.Y, sim);
         sim->model->SetPaused(true);
 
-        Client::Ref().SetPref("Text.Align", justification->GetOption().second);
-        Client::Ref().SetPref("Text.Spacing", spacing->GetOption().second);
-        Client::Ref().SetPref("Text.Font", font->GetOption().second);
+        GlobalPrefs::Ref().Set("Text.Align", justification->GetOption().second);
+        GlobalPrefs::Ref().Set("Text.Spacing", spacing->GetOption().second);
+        GlobalPrefs::Ref().Set("Text.Font", font->GetOption().second);
         delete textWrapper;
     }
 };
@@ -144,7 +146,7 @@ TextWindow::TextWindow(TextTool * tool_, Simulation * sim_, ui::Point position_)
     justification->AddOption(std::pair<String, int>(0xE01E + String(" Middle"), TexterFont::Middle));
 	justification->AddOption(std::pair<String, int>(0xE01F + String(" Right"), TexterFont::Right));
 
-    int just = Client::Ref().GetPrefInteger("Text.Align", 1);
+    int just = GlobalPrefs::Ref().Get("Text.Align", 1);
     if (just < 0 || just > 3) just = 1;
 	justification->SetOption(just);
 	justification->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
@@ -158,7 +160,7 @@ TextWindow::TextWindow(TextTool * tool_, Simulation * sim_, ui::Point position_)
    
     for (unsigned int i = 0; i < texter_fonts.size(); ++i)
         font->AddOption(std::pair<String, int>(String(texter_fonts[i]->name), i));
-    int font_option = Client::Ref().GetPrefInteger("Text.Font", 0);
+    int font_option = GlobalPrefs::Ref().Get("Text.Font", 0);
     if (font_option < 0 || font_option >= (int)texter_fonts.size())
         font_option = 0;
 	font->SetOption(font_option);
@@ -172,7 +174,7 @@ TextWindow::TextWindow(TextTool * tool_, Simulation * sim_, ui::Point position_)
     AddComponent(spacing);
     for (unsigned int i = 0; i < text_spacing_options.size(); ++i)
         spacing->AddOption(std::make_pair(text_spacing_options[i].first, i));
-    int space = Client::Ref().GetPrefInteger("Text.Spacing", 1);
+    int space = GlobalPrefs::Ref().Get("Text.Spacing", 1);
     if (space < 0 || space >= (int)text_spacing_options.size())
         space = 1;
     spacing->SetOption(space);
@@ -186,18 +188,19 @@ TextWindow::TextWindow(TextTool * tool_, Simulation * sim_, ui::Point position_)
 	elementField->SetLimit(5);
     elementField->SetActionCallback({ [this] {
         // Change current element if type is valid
-        if (sim->GetParticleType(elementField->GetText().ToUtf8()) != -1) {
+        int ptype = SimulationData::CRef().GetParticleType(elementField->GetText().ToUtf8());
+        if (ptype != -1) {
             elementField->SetTextColour(ui::Colour(255, 255, 255));
             element = elementField->GetText();
-            elecolor = sim->elements[sim->GetParticleType(elementField->GetText().ToUtf8())].Colour;
-            Client::Ref().SetPrefUnicode("Text.Element", element);
+            elecolor = SimulationData::CRef().elements[ptype].Colour.Pack();
+            GlobalPrefs::Ref().Set("Text.Element", element);
         } else {
             int id = elementField->GetText().ToNumber<int>(true);
             if (id > 0 && id < PT_NUM) {
                 elementField->SetTextColour(ui::Colour(255, 255, 255));
-                element = sim->elements[id].Name;
-                elecolor = sim->elements[id].Colour;
-                Client::Ref().SetPrefUnicode("Text.Element", element);
+                element = SimulationData::CRef().elements[id].Name;
+                elecolor = SimulationData::CRef().elements[id].Colour.Pack();
+                GlobalPrefs::Ref().Set("Text.Element", element);
             }
             else {
                 elementField->SetTextColour(ui::Colour(255, 100, 0));
@@ -241,10 +244,10 @@ TextWindow::TextWindow(TextTool * tool_, Simulation * sim_, ui::Point position_)
     // Load preferences
     changeTextLocation(textPosition.X, textPosition.Y);
 
-    element = Client::Ref().GetPrefString("Text.Element", "DMND");
-    if (sim->GetParticleType(element.ToUtf8()) < 0)
+    element = GlobalPrefs::Ref().Get("Text.Element", String("DMND"));
+    if (SimulationData::CRef().GetParticleType(element.ToUtf8()) < 0)
         element = String("DMND"); // Default is DMND
-    elecolor = sim->elements[sim->GetParticleType(element.ToUtf8())].Colour;
+    elecolor = SimulationData::CRef().elements[SimulationData::CRef().GetParticleType(element.ToUtf8())].Colour.Pack();
     elementField->SetText(element);
 }
 
@@ -278,9 +281,9 @@ void TextWindow::DoDraw() {
     // Draw corner label
     StringBuilder coord_label;
     coord_label << textPosition.X << ", " << textPosition.Y << "\n";
-    g->drawcircle(textPosition.X, textPosition.Y, 5, 5, 255, 255, 255, 105);
-    g->drawtext(textPosition.X - g->textwidth(coord_label.Build()) / 2,
-                textPosition.Y - 20, coord_label.Build(), 255, 255, 255, 255);
+    g->BlendEllipse(textPosition, { 5, 5 }, 0xFFFFFF_rgb .WithAlpha(105));
+    g->BlendText({ textPosition.X - Graphics::TextSize(coord_label.Build()).X / 2,
+                textPosition.Y - 20 }, coord_label.Build(), 0xFFFFFF_rgb .WithAlpha(255));
 
     ui::Window::DoDraw();
 }
@@ -299,22 +302,22 @@ void TextWindow::DoMouseDown(int x, int y, unsigned button) {
 
 void TextWindow::OnDraw() {
 	Graphics * g = GetGraphics();
-	g->clearrect(Position.X-2, Position.Y-2, Size.X+3, Size.Y+3);
-	g->drawrect(Position.X, Position.Y, Size.X, Size.Y, 200, 200, 200, 255);
+	g->DrawFilledRect(RectSized(Position - Vec2{ 2, 2 }, Size + Vec2{ 3, 3 }), 0x000000_rgb);
+	g->BlendRect(RectSized(Position, Size), RGB(200, 200, 200).WithAlpha(255));
 }
 
-VideoBuffer * TextTool::GetIcon(int toolID, int width, int height) {
-	VideoBuffer * newTexture = new VideoBuffer(width, height);
-	for (int y=0; y<height; y++) {
-		for (int x=0; x<width; x++) {
-			pixel pc =  x==0||x==width-1||y==0||y==height-1 ? PIXPACK(0xA0A0A0) : PIXPACK(0x000000);
-			newTexture->SetPixel(x, y, PIXR(pc), PIXG(pc), PIXB(pc), 255);
+std::unique_ptr<VideoBuffer> TextTool::GetIcon(int toolID, Vec2<int> size) {
+	auto newTexture = std::make_unique<VideoBuffer>(size);
+	for (int y=0; y<size.Y; y++) {
+		for (int x=0; x<size.X; x++) {
+			RGB pc = x==0||x==size.X-1||y==0||y==size.Y-1 ? 0xA0A0A0_rgb : 0x000000_rgb;
+			newTexture->DrawPixel({ x, y }, pc);
 		}
 	}
-	newTexture->BlendCharacter((width/2)-6, (height/2)-6, 0xE079, 255, 255, 255, 255);
+	newTexture->BlendChar({ (size.X/2)-6, (size.Y/2)-6 }, 0xE079, 0xFFFFFF_rgb .WithAlpha(255));
 	return newTexture;
 }
 
-void TextTool::Click(Simulation * sim, Brush * brush, ui::Point position) {
+void TextTool::Click(Simulation * sim, Brush const &brush, ui::Point position) {
     new TextWindow(this, sim, position);
 }

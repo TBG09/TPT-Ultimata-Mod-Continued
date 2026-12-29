@@ -67,36 +67,36 @@ static int update(UPDATE_FUNC_ARGS) {
 					parts[ID(r)].tmp |= 1;
 					int ni = sim->create_part(i, x, y,PT_FIRE);
 					if (ni >= 0)
-						parts[ni].life = RNG::Ref().between(10, 120);
-					parts[i].temp += RNG::Ref().between(0, 99);
+						parts[ni].life = sim->rng.between(10, 120);
+					parts[i].temp += sim->rng.between(0, 99);
 					parts[i].tmp |= 1;
 					return 1;
 				}
 				else if ((rt == PT_PLSM && !(parts[ID(r)].tmp & 4)) || (rt == PT_LAVA && parts[ID(r)].ctype != PT_BMTL)) {
 					int ni = sim->create_part(i, x, y,PT_FIRE);
 					if (ni >= 0)
-						parts[ni].life = RNG::Ref().between(10, 120);
-					parts[i].temp += RNG::Ref().between(0, 99);
+						parts[ni].life = sim->rng.between(10, 120);
+					parts[i].temp += sim->rng.between(0, 99);
 					parts[i].tmp |= 1;
 					return 1;
 				}
 
 				// Destroy on contact with ordinary matter
-				if (!(sim->elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt!=PT_AMTR && 
+				if (!(SimulationData::CRef().elements[rt].Properties & PROP_INDESTRUCTIBLE) && rt!=PT_AMTR && 
 						rt!=PT_PCLN && rt!=PT_VOID && rt!=PT_BHOL && rt!=PT_NBHL && rt!=PT_PRTI && rt!=PT_PRTO &&
 						rt!=PT_ANH2 && rt!=PT_FIRE && rt!=PT_PLSM && rt != PT_PBCN && rt != PT_BCLN) {
 					sim->pv[y/CELL][x/CELL] += 10.0f;
 					parts[ID(r)].temp += 9000.0f;
 
-					int count = RNG::Ref().between(4, 50);
+					int count = sim->rng.between(4, 50);
 					for (int j = 0; j < count; j++) {
 						int ni = sim->create_part(-3, x, y, PT_PHOT);
 						if (ni >= 0) {
 							parts[ni].temp = MAX_TEMP;
-							parts[ni].life = RNG::Ref().between(0, 299);
+							parts[ni].life = sim->rng.between(0, 299);
 
-							float angle = RNG::Ref().uniform01() * 2.0f * M_PI;
-							float v = RNG::Ref().uniform01() * 5.0f;
+							float angle = sim->rng.uniform01() * 2.0f * 3.14159265358979323846f;
+							float v = sim->rng.uniform01() * 5.0f;
 							parts[ni].vx = v * cosf(angle);
 							parts[ni].vy = v * sinf(angle);
 						}
@@ -111,7 +111,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 	// Stolen from hydrogen
 	if (parts[i].temp > 2273.15 && sim->pv[y/CELL][x/CELL] > 50.0f) {
-		if (RNG::Ref().chance(1, 5)) {
+		if (sim->rng.chance(1, 5)) {
 			int j;
 			float temp = parts[i].temp;
 			sim->create_part(i,x,y,PT_AMTR);
@@ -120,7 +120,7 @@ static int update(UPDATE_FUNC_ARGS) {
 			j = sim->create_part(-3,x,y,PT_NEUT);
 			if (j>-1)
 				parts[j].temp = temp;
-			if (RNG::Ref().chance(1, 10)) {
+			if (sim->rng.chance(1, 10)) {
 				j = sim->create_part(-3,x,y,PT_POSI);
 				if (j>-1)
 					parts[j].temp = temp;
@@ -131,15 +131,15 @@ static int update(UPDATE_FUNC_ARGS) {
 				parts[j].temp = temp;
 				parts[j].tmp = 0x1;
 			}
-			rx = x + RNG::Ref().between(-1, 1), ry = y + RNG::Ref().between(-1, 1), rt = TYP(pmap[ry][rx]);
-			if (sim->can_move[PT_PLSM][rt] || rt == PT_ANH2) {
+			rx = x + sim->rng.between(-1, 1), ry = y + sim->rng.between(-1, 1), rt = TYP(pmap[ry][rx]);
+			if (SimulationData::CRef().can_move[PT_PLSM][rt] || rt == PT_ANH2) {
 				j = sim->create_part(-3,rx,ry,PT_PLSM);
 				if (j>-1) {
 					parts[j].temp = temp;
 					parts[j].tmp |= 4;
 				}
 			}
-			parts[i].temp = temp + RNG::Ref().between(750, 1249);
+			parts[i].temp = temp + sim->rng.between(750, 1249);
 			sim->pv[y/CELL][x/CELL] += 30;
 			return 1;
 		}

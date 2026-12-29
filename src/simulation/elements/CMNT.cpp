@@ -91,18 +91,18 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Stick to solids and concrete and powders
-				if (sim->elements[rt].Properties & TYPE_SOLID ||
-					sim->elements[rt].Properties & TYPE_PART) {
+				if (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID ||
+					SimulationData::CRef().elements[rt].Properties & TYPE_PART) {
 					nvx += rx;
 					nvy += ry;
 				}
-				else if (rt == PT_CMNT && RNG::Ref().chance(1, 10)) {
+				else if (rt == PT_CMNT && sim->rng.chance(1, 10)) {
 					nvx += rx * 0.2f;
 					nvy += ry * 0.2f;
 				}
 
 				// Touching water
-				if (sim->elements[rt].Properties & PROP_WATER) {
+				if (SimulationData::CRef().elements[rt].Properties & PROP_WATER) {
 					// Sugar water and salt water are impure and will make low quality concrete
 					if (rt == PT_SWTR || rt == PT_SLTW || rt == PT_CBNW || rt == PT_IOSL)
 						parts[i].tmp2 += 5;
@@ -116,7 +116,7 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 
 				// Touching "impure" elements
-				if ((rt == PT_CRBN || rt == PT_DUST || rt == PT_SALT) && RNG::Ref().chance(1, 100))
+				if ((rt == PT_CRBN || rt == PT_DUST || rt == PT_SALT) && sim->rng.chance(1, 100))
 					parts[i].tmp2 += 2;
 				
 				// Average life between particles

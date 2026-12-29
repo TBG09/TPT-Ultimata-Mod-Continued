@@ -244,9 +244,9 @@ void Graphics::draw_icon(int x, int y, Icon icon, unsigned char alpha, bool inve
 		break;
 	case IconModSettings:
 		if(invert)
-			drawchar(x, y+1, 0xE07A, 0, 0, 0, alpha);
+			BlendChar({ x, y + 1 }, 0xE07A, 0x000000_rgb .WithAlpha(alpha));
 		else
-			drawchar(x, y+1, 0xE07A, 255, 255, 255, alpha);
+			BlendChar({ x, y + 1 }, 0xE07A, 0xFFFFFF_rgb .WithAlpha(alpha));
 		break;
 	case IconRenderSettings:
 		if(invert)

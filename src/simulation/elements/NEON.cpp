@@ -55,7 +55,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	if (sim->pv[y / CELL][x / CELL] > 220.0f && parts[i].temp > 9273.15f) {
 		sim->pv[y / CELL][x / CELL] += 30.0f;
 		parts[i].temp = 9999.0f;
-		sim->part_change_type(i, x, y, RNG::Ref().chance(1, 2) ? PT_O2 : PT_NBLE);
+		sim->part_change_type(i, x, y, sim->rng.chance(1, 2) ? PT_O2 : PT_NBLE);
 	}
 	return 0;
 }

@@ -6,7 +6,7 @@ static int graphics(GRAPHICS_FUNC_ARGS);
 
 #define DIE() {parts[i].tmp2=1;return 0;}
 #define EAT(other) {\
-	if (other != PT_NONE && RNG::Ref().chance(1, 30))\
+	if (other != PT_NONE && sim->rng.chance(1, 30))\
 		sim->part_change_type(ID(r), parts[ID(r)].x, parts[ID(r)].y, other);\
 	else\
 		sim->kill_part(ID(r));\
@@ -45,10 +45,11 @@ namespace BCTR {
 	 * Apply a random mutation to a target gene
 	 */
 	int mutate(int gene) {
+		static RNG rng;
 		// Random flip a bit if mutation allows it
-		if (RNG::Ref().chance(1, MUTATION_RATE) != 0)
+		if (rng.chance(1, MUTATION_RATE) != 0)
 			return gene;
-		return gene ^ (1 << RNG::Ref().between(0, 32));
+		return gene ^ (1 << rng.between(0, 32));
 	}
 
 	void extract_genes(int gene, int &restype, int &resval, int &foodtype, int &metabolism, int &spread,
@@ -207,13 +208,13 @@ static int update(UPDATE_FUNC_ARGS) {
 				r = pmap[y + ry][x + rx];
 				// Burn
 				if (TYP(r) == PT_FIRE || TYP(r) == PT_PLSM) {
-					parts[i].life = RNG::Ref().between(0, 200);
+					parts[i].life = sim->rng.between(0, 200);
 					parts[i].temp += 50.0f;
 					sim->part_change_type(i, parts[i].x, parts[i].y, PT_FIRE);
 					return 0;
 				}
 
-				if ((TYP(r) == PT_SALT || TYP(r) == PT_SOAP) && RNG::Ref().chance(1, 100) == 1) {
+				if ((TYP(r) == PT_SALT || TYP(r) == PT_SOAP) && sim->rng.chance(1, 100) == 1) {
 					sim->kill_part(i);
 					return 0;
 				}
@@ -239,7 +240,7 @@ static int update(UPDATE_FUNC_ARGS) {
 	int energy_capcity = 2 * BCTR::START_LIFE + (15 - metabolism) * BCTR::ENERGY_MULTI;
 
 	// Inc age, randomize slightly
-	if (RNG::Ref().chance(1, 20) != 1)
+	if (sim->rng.chance(1, 20) != 1)
 		parts[i].tmp++;
 
 	// Utilize energy
@@ -283,19 +284,19 @@ static int update(UPDATE_FUNC_ARGS) {
 				rt = TYP(r);
 
 				// Burn
-				if ((rt == PT_FIRE || rt == PT_PLSM) && RNG::Ref().chance(1, 80) && (restype != 1 || resval < 8)) {
-					parts[i].life = RNG::Ref().between(0, 100);
+				if ((rt == PT_FIRE || rt == PT_PLSM) && sim->rng.chance(1, 80) && (restype != 1 || resval < 8)) {
+					parts[i].life = sim->rng.between(0, 100);
 					parts[i].temp += 30.0f;
 					sim->part_change_type(i, parts[i].x, parts[i].y, PT_FIRE);
 					return 0;
 				}
 
 				// Eat other bacteria
-				if (foodtype == 5 && TYP(r) == PT_BCTR && RNG::Ref().chance(1, 200) == 1) {
+				if (foodtype == 5 && TYP(r) == PT_BCTR && sim->rng.chance(1, 200) == 1) {
 					int restype2, resval2, foodtype2, metabolism2, spread2, move2, graphics2; bool glow2;
 					BCTR::extract_genes(parts[ID(r)].ctype, restype2, resval2, foodtype2, metabolism2, spread2, move2, graphics2, glow2);
 					
-					if (restype2 != 6 || (restype2 == 6 && RNG::Ref().between(0, 15) > resval2)) {
+					if (restype2 != 6 || (restype2 == 6 && sim->rng.between(0, 15) > resval2)) {
 						// Glow gene is always passed
 						if (glow2) parts[ID(i)].ctype |= 1 << 26;
 						EAT(PT_NONE)
@@ -304,17 +305,17 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Movement
 				// 1 = stick to solids and powders
-				if (r && move == 1 && (sim->elements[rt].Properties & TYPE_SOLID || sim->elements[rt].Properties & TYPE_PART)) {
+				if (r && move == 1 && (SimulationData::CRef().elements[rt].Properties & TYPE_SOLID || SimulationData::CRef().elements[rt].Properties & TYPE_PART)) {
 					parts[i].vx = 0;
 					parts[i].vy = 0;
 				}
 				// 2 = Float through the air
-				else if (!r && move == 2 && RNG::Ref().chance(move, 20)) {
+				else if (!r && move == 2 && sim->rng.chance(move, 20)) {
 					parts[i].vx += rx;
 					parts[i].vy += ry;
 				}
 				// 3 = Swap with liquid particles
-				else if (r && move == 3 && sim->elements[rt].Properties & TYPE_LIQUID && RNG::Ref().chance(move, 20)) {	
+				else if (r && move == 3 && SimulationData::CRef().elements[rt].Properties & TYPE_LIQUID && sim->rng.chance(move, 20)) {	
 					parts[i].x = parts[ID(r)].x;
 					parts[i].y = parts[ID(r)].y;
 					parts[ID(r)].x = x;
@@ -325,7 +326,7 @@ static int update(UPDATE_FUNC_ARGS) {
 					return 0;
 				}
 				// 4 = Reproduce by injecting DNA into other BCTR
-				else if (r && move == 4 && TYP(r) == PT_BCTR && parts[i].life > BCTR::START_LIFE && RNG::Ref().chance(1, 100)) {
+				else if (r && move == 4 && TYP(r) == PT_BCTR && parts[i].life > BCTR::START_LIFE && sim->rng.chance(1, 100)) {
 					parts[i].ctype = BCTR::mutate(parts[i].ctype);
 					parts[ID(r)].ctype = parts[i].ctype;
 					parts[i].life -= BCTR::START_LIFE;
@@ -350,10 +351,10 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Consume food, boost energy
 				// Metabolism is % chance of eating / 5
-				if (parts[i].life < energy_capcity && RNG::Ref().between(0, 500) < metabolism) {
+				if (parts[i].life < energy_capcity && sim->rng.between(0, 500) < metabolism) {
 					if ((foodtype == 1 && (rt == PT_YEST || rt == PT_DYST)) ||
 						(foodtype == 2 && (rt == PT_WOOD || rt == PT_PLNT || rt == PT_SAWD || 
-							((rt == PT_FLSH || rt == PT_POTO || rt == PT_STMH || rt == PT_UDDR) && RNG::Ref().chance(1, 50))
+							((rt == PT_FLSH || rt == PT_POTO || rt == PT_STMH || rt == PT_UDDR) && sim->rng.chance(1, 50))
 						)) ||
 						(foodtype == 4 && (rt == PT_NEUT || rt == PT_PROT))
 					)
@@ -373,7 +374,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 				// Determine resistance against other elements
 				// Active resistances
-				bool should_res = RNG::Ref().between(0, 15) <= resval;
+				bool should_res = sim->rng.between(0, 15) <= resval;
 				if ((rt == PT_VRSS || rt == PT_VRSG || rt == PT_VIRS) && restype == 3 && should_res) // VIRS
 					parts[ID(r)].tmp3 = 1;
 				else if (rt == PT_ACID && restype == 5 && should_res) { // ACID
@@ -382,12 +383,12 @@ static int update(UPDATE_FUNC_ARGS) {
 				}
 
 				// Passive resistances
-				else if ((rt == PT_SALT || rt == PT_SOAP) && RNG::Ref().chance(1, 10) && (restype != 4 || (restype == 4 && !should_res)))
+				else if ((rt == PT_SALT || rt == PT_SOAP) && sim->rng.chance(1, 10) && (restype != 4 || (restype == 4 && !should_res)))
 					DIE()
 
 				// Radiation causes mutations, resistance decreases change
 				else if ((rt == PT_PROT || rt == PT_NEUT || rt == PT_ELEC) &&
-						RNG::Ref().chance(1, 10) && (restype != 7 || (restype == 7 && !should_res)))
+						sim->rng.chance(1, 10) && (restype != 7 || (restype == 7 && !should_res)))
 					parts[i].ctype = BCTR::mutate(parts[i].ctype);
 
 				// Dies when touching LEAD or BRAS or SUFR
@@ -405,9 +406,9 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	// Dead
 	if (cpart->tmp2) {
 		*colr *= 0.8; *colg *= 0.8; *colb *= 0.8;
-		*colr += RNG::Ref().between(-10, 10);
-		*colg += RNG::Ref().between(-10, 10);
-		*colb += RNG::Ref().between(-10, 10);
+		*colr += gfctx.rng.between(-10, 10);
+		*colg += gfctx.rng.between(-10, 10);
+		*colb += gfctx.rng.between(-10, 10);
 		return 0;
 	}
 
