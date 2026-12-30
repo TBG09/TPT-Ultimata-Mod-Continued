@@ -136,8 +136,57 @@ static int update(UPDATE_FUNC_ARGS) {
 	return 0;
 }
 
+const std::pair<String, int> &Element_JCB1_get_quote(int tmp) {
+	return quotes[std::size_t(tmp) % quotes.size()];
+}
+
+void Element_JCB1_collect_pixels(const Particle *cpart, void (*emit)(void *ctx, int x, int y, int r, int g, int b, int a), void *ctx) {
+	int cx = int(cpart->x);
+	int cy = int(cpart->y);
+	emit(ctx, cx + -2, cy + -6, 50, 91, 111, 255);
+	emit(ctx, cx + -1, cy + -6, 23, 79, 112, 255);
+	emit(ctx, cx + 0, cy + -6, 3, 57, 95, 255);
+	emit(ctx, cx + 1, cy + -6, 8, 74, 109, 255);
+	emit(ctx, cx + 2, cy + -6, 54, 76, 89, 255);
+	emit(ctx, cx + -2, cy + -5, 7, 70, 114, 255);
+	emit(ctx, cx + -1, cy + -5, 9, 127, 214, 255);
+	emit(ctx, cx + 0, cy + -5, 4, 136, 218, 255);
+	emit(ctx, cx + 1, cy + -5, 1, 115, 186, 255);
+	emit(ctx, cx + 2, cy + -5, 21, 94, 126, 255);
+	emit(ctx, cx + -2, cy + -4, 14, 131, 211, 255);
+	emit(ctx, cx + -1, cy + -4, 2, 140, 228, 255);
+	emit(ctx, cx + 0, cy + -4, 5, 134, 218, 255);
+	emit(ctx, cx + 1, cy + -4, 18, 155, 235, 255);
+	emit(ctx, cx + 2, cy + -4, 1, 57, 104, 255);
+	emit(ctx, cx + -2, cy + -3, 11, 83, 133, 255);
+	emit(ctx, cx + -1, cy + -3, 3, 183, 244, 255);
+	emit(ctx, cx + 0, cy + -3, 4, 194, 246, 255);
+	emit(ctx, cx + 1, cy + -3, 10, 185, 252, 255);
+	emit(ctx, cx + 2, cy + -3, 14, 97, 139, 255);
+	emit(ctx, cx + -2, cy + -2, 9, 72, 103, 255);
+	emit(ctx, cx + -1, cy + -2, 8, 85, 131, 255);
+	emit(ctx, cx + 0, cy + -2, 5, 86, 142, 255);
+	emit(ctx, cx + 1, cy + -2, 13, 94, 147, 255);
+	emit(ctx, cx + 2, cy + -2, 18, 48, 72, 255);
+	emit(ctx, cx + 0, cy + -1, 3, 126, 187, 255);
+	emit(ctx, cx + -1, cy + 0, 3, 126, 187, 255);
+	emit(ctx, cx + 1, cy + 0, 3, 126, 187, 255);
+	emit(ctx, cx + -1, cy + 1, 3, 126, 187, 255);
+	emit(ctx, cx + 1, cy + 1, 3, 126, 187, 255);
+	emit(ctx, cx + -1, cy + 2, 3, 126, 187, 255);
+	emit(ctx, cx + 2, cy + 2, 3, 126, 187, 255);
+	emit(ctx, cx + -1, cy + 3, 3, 126, 187, 255);
+	emit(ctx, cx + 2, cy + 3, 3, 126, 187, 255);
+	emit(ctx, cx + -2, cy + 4, 3, 126, 187, 255);
+	emit(ctx, cx + 2, cy + 4, 3, 126, 187, 255);
+	emit(ctx, cx + -2, cy + 5, 3, 126, 187, 255);
+	emit(ctx, cx + 2, cy + 5, 3, 126, 187, 255);
+	emit(ctx, cx + -2, cy + 6, 3, 126, 187, 255);
+	emit(ctx, cx + 1, cy + 6, 3, 126, 187, 255);
+}
+
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	// TODO: drawtext/addpixel unavailable via const RendererSettings* in GraphicsFuncContext
+	// Quote text and sprite are rendered in Renderer::draw_other().
 	*colr = *colg = *colb = *cola = 0;
 	return 0;
 }

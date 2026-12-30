@@ -26,6 +26,8 @@ int Element_QLOG_find_ion(const Particle *parts, const int photons[YRES][XRES], 
 const std::vector<float> *Element_DEBG_get_voltages(int i);
 const std::vector<float> *Element_DEBG_get_currents(int i);
 void Element_EXFN_collect_beam_pixels(const RenderableSimulation *sim, const Particle *cpart, void (*emit)(void *ctx, int x, int y, int r, int g, int b, int a), void *ctx);
+const std::pair<String, int> &Element_JCB1_get_quote(int tmp);
+void Element_JCB1_collect_pixels(const Particle *cpart, void (*emit)(void *ctx, int x, int y, int r, int g, int b, int a), void *ctx);
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1133,6 +1135,16 @@ void Renderer::draw_other() // EMP effect
 				ren->AddPixel({ x, y }, RGBA(r, g, b, a));
 			}, this);
 			break;
+		case PT_JCB1:
+		{
+			const auto &q = Element_JCB1_get_quote(p.tmp);
+			BlendText({ int(p.x) + 12, int(p.y) - 7 }, q.first, RGBA(PIXR(q.second), PIXG(q.second), PIXB(q.second), 255));
+			Element_JCB1_collect_pixels(&p, [](void *ctx, int x, int y, int r, int g, int b, int a) {
+				auto *ren = static_cast<Renderer *>(ctx);
+				ren->AddPixel({ x, y }, RGBA(r, g, b, a));
+			}, this);
+			break;
+		}
 		default:
 			break;
 		}
