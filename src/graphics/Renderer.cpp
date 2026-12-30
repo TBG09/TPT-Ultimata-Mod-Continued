@@ -1063,6 +1063,12 @@ void Renderer::draw_other() // EMP effect
 				}
 			}
 			break;
+		case PT_SHPO:
+			if (p.flags > 2 && rng.chance(1, 20))
+			{
+				BlendFilledEllipse({ int(p.x), int(p.y) }, { 2, 2 }, RGBA(191, 228, 255, 255));
+			}
+			break;
 		default:
 			break;
 		}

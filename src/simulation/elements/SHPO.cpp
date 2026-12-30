@@ -95,10 +95,5 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*pixel_mode |= PMODE_BLUR;
-
-	// Bubbles
-	if (cpart->flags > 2 && gfctx.rng.chance(1, 20)) {
-		// TODO: fillcircle unavailable via const RendererSettings* in GraphicsFuncContext
-	}
 	return 0;
 }
