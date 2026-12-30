@@ -122,9 +122,9 @@ struct RenderableSimulation
 	float hv[YCELLS][XCELLS];
 
 	// Time dilation, smaller = more updates
-	char time_dilation[YCELLS][XCELLS];
-	static constexpr char MAX_TIME_DILATION = 8;
-	static constexpr char MIN_TIME_DILATION = -16;
+	int8_t time_dilation[YCELLS][XCELLS];
+	static constexpr int8_t MAX_TIME_DILATION = 8;
+	static constexpr int8_t MIN_TIME_DILATION = -16;
 
 	unsigned char bmap[YCELLS][XCELLS];
 	unsigned char emap[YCELLS][XCELLS];
