@@ -69,7 +69,7 @@ static int update_scan(Particle *parts, int pmap[YRES][XRES], int i, int tx, int
 	return 0;
 }
 
-static int find_ion(Particle *parts, int photons[YRES][XRES], int pmap[YRES][XRES], int i) {
+int Element_QLOG_find_ion(const Particle *parts, const int photons[YRES][XRES], const int pmap[YRES][XRES], int i) {
 	int dx, dy; dx = dy = 0;
 	int tx = parts[i].x;
 	int ty = parts[i].y;
@@ -147,7 +147,7 @@ static int update(UPDATE_FUNC_ARGS) {
 
 		// Find the ion
 		std::vector<int> IONS;
-		IONS.push_back(find_ion(parts, sim->photons, pmap, i));
+		IONS.push_back(Element_QLOG_find_ion(parts, sim->photons, pmap, i));
 
 		// -- Actual gate logic begins here -- //
 		// ----------------------------------- //
@@ -175,7 +175,7 @@ static int update(UPDATE_FUNC_ARGS) {
 						parts[i].tmp != parts[to4 ? tmp4 : tmp3].tmp ||
 						parts[to4 ? tmp4 : tmp3].tmp2 != to4 + 1)
 					goto end_logic;
-				IONS.push_back(find_ion(parts, sim->photons, pmap, (to4 ? tmp4 : tmp3)));
+				IONS.push_back(Element_QLOG_find_ion(parts, sim->photons, pmap, (to4 ? tmp4 : tmp3)));
 			}
 		}
 
@@ -305,8 +305,6 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 
 	// Draw beam if it should
 	if (cpart->life <= 0) return 0;
-	// TODO: TPT v100.1 graphics functions receive const RendererSettings * instead of Renderer *
-	// and cannot call draw_line directly.
 
 	// Brighten when triggered
 	*colr = (int)(*colr * 1.5);

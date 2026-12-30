@@ -18,6 +18,9 @@
 #include "simulation/FixedUtils.h"
 #include "simulation/vehicles/cybertruck.h"
 #include "simulation/vehicles/horse.h"
+#include "simulation/quantum/def.h"
+
+int Element_QLOG_find_ion(const Particle *parts, const int photons[YRES][XRES], const int pmap[YRES][XRES], int i);
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1043,6 +1046,20 @@ void Renderer::draw_other() // EMP effect
 						cb = std::clamp(int(cb * p.tmp / 3.0f), 0, 255);
 					}
 					DrawLine({ int(p.x), int(p.y) }, { ox, oy }, RGB(cr, cg, cb));
+				}
+			}
+			break;
+		case PT_QLOG:
+			if (p.life == QGATE_NAME::COOLDOWN)
+			{
+				int ion = Element_QLOG_find_ion(sim->parts.data.data(), sim->photons, sim->pmap, idx);
+				if (ion >= 0)
+				{
+					auto col = sd.elements[PT_QLOG].Colour;
+					int cr = col.Red, cg = col.Green, cb = col.Blue;
+					if (p.ctype % 2 == 0) cb = std::clamp(cb + 30 * p.ctype, 0, 255);
+					else cg = std::clamp(cg + 30 * p.ctype, 0, 255);
+					BlendLine({ int(p.x), int(p.y) }, { int(sim->parts[ion].x), int(sim->parts[ion].y) }, RGBA(cr, cg, cb, 100));
 				}
 			}
 			break;
