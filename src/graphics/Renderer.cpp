@@ -1025,6 +1025,27 @@ void Renderer::draw_other() // EMP effect
 		case PT_HRSE:
 			draw_horse(this, const_cast<Particle *>(&p), p.vx, p.vy);
 			break;
+		case PT_WEB:
+			if (p.tmp2 >= 0 && p.tmp2 < NPART && sim->parts[p.tmp2].type)
+			{
+				int ox = int(sim->parts[p.tmp2].x);
+				int oy = int(sim->parts[p.tmp2].y);
+				if (std::abs(int(p.x) - ox) > 1 || std::abs(int(p.y) - oy) > 1)
+				{
+					auto col = sd.elements[PT_WEB].Colour;
+					int cr = col.Red, cg = col.Green, cb = col.Blue;
+					if (p.tmp == 100)
+						cr = cg = cb = 155;
+					else
+					{
+						cr = std::clamp(int(cr * p.tmp / 3.0f), 0, 255);
+						cg = std::clamp(int(cg * p.tmp / 3.0f), 0, 255);
+						cb = std::clamp(int(cb * p.tmp / 3.0f), 0, 255);
+					}
+					DrawLine({ int(p.x), int(p.y) }, { ox, oy }, RGB(cr, cg, cb));
+				}
+			}
+			break;
 		default:
 			break;
 		}

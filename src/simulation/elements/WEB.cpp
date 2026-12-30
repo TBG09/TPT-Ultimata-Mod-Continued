@@ -161,8 +161,5 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 		*colb *= cpart->tmp / 3.0f;
 	}
 
-	// Connect web strands if far apart
-	// TODO: draw_line unavailable via const RendererSettings* in GraphicsFuncContext
-	(void)gfctx;
 	return 0;
 }
