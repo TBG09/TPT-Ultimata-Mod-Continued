@@ -15,6 +15,8 @@
 #include "simulation/gravity/Gravity.h"
 #include "simulation/orbitalparts.h"
 #include "simulation/elements/SOAP.h"
+#include "simulation/FixedUtils.h"
+#include "simulation/vehicles/cybertruck.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1008,6 +1010,20 @@ void Renderer::draw_other() // EMP effect
 			{
 				BlendPixel({ i, j }, RGBA(r, g, b, a));
 			}
+	}
+
+	auto &sd = SimulationData::CRef();
+	for (int idx = 0; idx < sim->parts.active; ++idx)
+	{
+		const auto &p = sim->parts[idx];
+		switch (p.type)
+		{
+		case PT_CYTK:
+			draw_cybertruck(this, const_cast<Particle *>(&p), FROM_FIXED(p.tmp3, sd.elements[PT_CYTK].FixedMultiplier));
+			break;
+		default:
+			break;
+		}
 	}
 }
 

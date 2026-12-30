@@ -498,7 +498,5 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*cola = 0;
-	// TODO: TPT v100.1 graphics functions receive const RendererSettings * instead of Renderer *
-	// and cannot call draw_cybertruck directly.
 	return 0;
 }
