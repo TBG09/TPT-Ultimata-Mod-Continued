@@ -212,6 +212,21 @@ void OptionsController::SetFasterRenderer(bool enabled) {
 void OptionsController::SetSoundEnabled(bool enabled) {
 	model->SetSoundEnabled(enabled);
 }
+void OptionsController::SetCracker1000Elements(bool enabled) {
+	model->SetCracker1000Elements(enabled);
+}
+void OptionsController::SetCracker1000CrMenu(bool enabled) {
+	model->SetCracker1000CrMenu(enabled);
+}
+void OptionsController::SetTptmpEnabled(bool enabled) {
+	model->SetTptmpEnabled(enabled);
+}
+void OptionsController::SetTptmpAutoUpdate(bool enabled) {
+	model->SetTptmpAutoUpdate(enabled);
+}
+void OptionsController::UpdateTptmpNow() {
+	model->UpdateTptmpNow();
+}
 
 void OptionsController::SetMomentumScroll(bool momentumScroll)
 {

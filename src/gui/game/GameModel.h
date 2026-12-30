@@ -253,6 +253,7 @@ public:
 	void SetFasterRenderer(bool t) { fasterRenderer = t; }
 	bool GetSoundEnabled() { return soundEnabled; }
 	void SetSoundEnabled(bool t);
+	void SetCracker1000Elements(bool enabled);
 
 	const std::vector<std::unique_ptr<Tool>> &GetTools()
 	{

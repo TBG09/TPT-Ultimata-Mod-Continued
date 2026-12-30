@@ -58,6 +58,11 @@ public:
 	void SetDrawingFrequencyLimit(int limit);
 	void SetFasterRenderer(bool enabled);
 	void SetSoundEnabled(bool enabled);
+	void SetCracker1000Elements(bool enabled);
+	void SetCracker1000CrMenu(bool enabled);
+	void SetTptmpEnabled(bool enabled);
+	void SetTptmpAutoUpdate(bool enabled);
+	void UpdateTptmpNow();
 
 	void SetMomentumScroll(bool momentumScroll);
 	void SetRedirectStd(bool newRedirectStd);

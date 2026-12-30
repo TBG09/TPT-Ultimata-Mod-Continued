@@ -23,6 +23,10 @@ class ModOptionsView: public OptionsView {
 	ui::DropDown * drawingFrqLimit;
 	ui::Checkbox * fasterRenderer;
 	ui::Checkbox * soundEnabled;
+	ui::Checkbox * cracker1000Elements;
+	ui::Checkbox * cracker1000CrMenu;
+	ui::Checkbox * tptmpEnabled;
+	ui::Checkbox * tptmpAutoUpdate;
 
 	ui::ScrollPanel * scrollPanel;
 public:

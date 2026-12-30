@@ -350,4 +350,58 @@ foreach elem_name : simulation_elem_names
 	endif
 	elem_id = elem_id + 1
 endforeach
+
+cracker1000_elem_names = [
+	'FNTC',
+	'FPTC',
+	'LED',
+	'TIMC',
+	'CWIR',
+	'TMPS',
+	'GSNS',
+	'ECLR',
+	'PPTI',
+	'PPTO',
+	'PCON',
+	'AMBE',
+	'COND',
+	'CLNT',
+	'DMRN',
+	'WALL',
+	'CHLR',
+	'ACTY',
+	'GRPH',
+	'RUBR',
+	'DFOM',
+	'CLRC',
+	'ALMP',
+	'FUEL',
+	'QGPP',
+	'PRMT',
+	'ELEX',
+	'CEXP',
+	'UVRD',
+	'SUN',
+	'PROJ',
+	'BFLM',
+	'CR_PINV',
+	'CR_CSNS',
+	'CR_MGNT',
+	'CR_COPR',
+	'CR_CMNT',
+	'CR_CLUD',
+	'CR_RADN',
+	'CR_NAPM',
+	'CR_MISL',
+	'CR_PHOS',
+	'CR_NTRG',
+	'CR_ALUM',
+]
+
+foreach elem_name : cracker1000_elem_names
+	simulation_elem_src += 'cracker1000/' + elem_name + '.cpp'
+	simulation_elem_ids += [ [ elem_name, elem_id ] ]
+	elem_id = elem_id + 1
+endforeach
+
 simulation_files += files(simulation_elem_src)

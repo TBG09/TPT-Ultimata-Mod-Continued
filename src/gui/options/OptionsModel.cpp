@@ -1,4 +1,5 @@
 #include "OptionsModel.h"
+#include "lua/CommandInterface.h"
 #include "OptionsView.h"
 #include "simulation/Simulation.h"
 #include "simulation/Air.h"
@@ -477,6 +478,47 @@ bool OptionsModel::GetSoundEnabled() {
 void OptionsModel::SetSoundEnabled(bool enabled) {
 	GlobalPrefs::Ref().Set("SoundEnabled", enabled);
 	gModel->SetSoundEnabled(enabled);
+}
+
+bool OptionsModel::GetCracker1000Elements() {
+	return GlobalPrefs::Ref().Get("cracker1000.elements", false);
+}
+
+void OptionsModel::SetCracker1000Elements(bool enabled) {
+	GlobalPrefs::Ref().Set("cracker1000.elements", enabled);
+	gModel->SetCracker1000Elements(enabled);
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetCracker1000CrMenu() {
+	return GlobalPrefs::Ref().Get("cracker1000.crmenu", false);
+}
+
+void OptionsModel::SetCracker1000CrMenu(bool enabled) {
+	GlobalPrefs::Ref().Set("cracker1000.crmenu", enabled);
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetTptmpEnabled() {
+	return GlobalPrefs::Ref().Get("tptmp.enabled", true);
+}
+
+void OptionsModel::SetTptmpEnabled(bool enabled) {
+	GlobalPrefs::Ref().Set("tptmp.enabled", enabled);
+	notifySettingsChanged();
+}
+
+bool OptionsModel::GetTptmpAutoUpdate() {
+	return GlobalPrefs::Ref().Get("tptmp.autoupdate", true);
+}
+
+void OptionsModel::SetTptmpAutoUpdate(bool enabled) {
+	GlobalPrefs::Ref().Set("tptmp.autoupdate", enabled);
+	notifySettingsChanged();
+}
+
+void OptionsModel::UpdateTptmpNow() {
+	CommandInterface::Ref().Command("_ultimata_update_tptmp(true)");
 }
 
 bool OptionsModel::GetMomentumScroll()

@@ -1864,6 +1864,28 @@ void GameModel::InitTools()
 
 	SanitizeToolsets();
 	lastTool = activeTools[0];
+	SetCracker1000Elements(GlobalPrefs::Ref().Get("cracker1000.elements", false));
+}
+
+void GameModel::SetCracker1000Elements(bool enabled)
+{
+	static constexpr int cracker1000Ids[] = {
+		PT_FNTC, PT_FPTC, PT_LED, PT_TIMC, PT_CWIR, PT_TMPS, PT_GSNS, PT_ECLR,
+		PT_PPTI, PT_PPTO, PT_PCON, PT_AMBE, PT_COND, PT_CLNT, PT_DMRN, PT_WALL,
+		PT_CHLR, PT_ACTY, PT_GRPH, PT_RUBR, PT_DFOM, PT_CLRC, PT_ALMP, PT_FUEL,
+		PT_QGPP, PT_PRMT, PT_ELEX, PT_CEXP, PT_UVRD, PT_SUN, PT_PROJ, PT_BFLM,
+		PT_CR_PINV, PT_CR_CSNS, PT_CR_MGNT, PT_CR_COPR, PT_CR_CMNT, PT_CR_CLUD,
+		PT_CR_RADN, PT_CR_NAPM, PT_CR_MISL, PT_CR_PHOS, PT_CR_NTRG, PT_CR_ALUM,
+	};
+	auto &sd = SimulationData::Ref();
+	for (int id : cracker1000Ids)
+	{
+		sd.elements[id].MenuVisible = enabled ? 1 : 0;
+		if (auto *tool = GetToolFromIdentifier(sd.elements[id].Identifier))
+		{
+			tool->MenuVisible = enabled ? 1 : 0;
+		}
+	}
 	BuildMenus();
 }
 

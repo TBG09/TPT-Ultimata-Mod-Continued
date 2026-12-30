@@ -193,6 +193,73 @@ ModOptionsView::ModOptionsView() { // Originally 320, 340
 	scrollPanel->AddChild(tempLabel);
     scrollPanel->AddChild(fasterRenderer);
 
+	currentY += 20;
+	tmpSeparator = new Separator(ui::Point(0, currentY), ui::Point(Size.X, 1));
+	scrollPanel->AddChild(tmpSeparator);
+	currentY += 5;
+
+	cracker1000Elements = new ui::Checkbox(ui::Point(8, currentY), ui::Point(1, 16), "Cracker1000's Mod Elements", "");
+	autowidth(cracker1000Elements);
+	cracker1000Elements->SetActionCallback({[this] { c->SetCracker1000Elements(cracker1000Elements->GetChecked()); }});
+
+	currentY += 12;
+	tempLabel = new ui::Label(ui::Point(cracker1000Elements->Position.X + 12, currentY), ui::Point(1, 16),
+		"- Show 44 extra elements from Cracker1000's Mod.");
+	tempLabel->SetTextColour(CHECKBOX_SUBTEXT_COLOR);
+	autowidth(tempLabel);
+	tempLabel->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
+	tempLabel->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
+	scrollPanel->AddChild(tempLabel);
+	scrollPanel->AddChild(cracker1000Elements);
+
+	currentY += 20;
+	cracker1000CrMenu = new ui::Checkbox(ui::Point(8, currentY), ui::Point(1, 16), "Cracker1000's Cr-Menu (crackerk.lua)", "");
+	autowidth(cracker1000CrMenu);
+	cracker1000CrMenu->SetActionCallback({[this] { c->SetCracker1000CrMenu(cracker1000CrMenu->GetChecked()); }});
+
+	currentY += 12;
+	tempLabel = new ui::Label(ui::Point(cracker1000CrMenu->Position.X + 12, currentY), ui::Point(1, 16),
+		"- Extracts & runs crackerk.lua on startup.");
+	tempLabel->SetTextColour(CHECKBOX_SUBTEXT_COLOR);
+	autowidth(tempLabel);
+	tempLabel->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
+	tempLabel->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
+	scrollPanel->AddChild(tempLabel);
+	scrollPanel->AddChild(cracker1000CrMenu);
+
+	currentY += 20;
+	tptmpEnabled = new ui::Checkbox(ui::Point(8, currentY), ui::Point(1, 16), "Built-in TPTMP (multiplayer.lua)", "");
+	autowidth(tptmpEnabled);
+	tptmpEnabled->SetActionCallback({[this] { c->SetTptmpEnabled(tptmpEnabled->GetChecked()); }});
+
+	currentY += 12;
+	tempLabel = new ui::Label(ui::Point(tptmpEnabled->Position.X + 12, currentY), ui::Point(1, 16),
+		"- Extracts & runs multiplayer.lua on startup.");
+	tempLabel->SetTextColour(CHECKBOX_SUBTEXT_COLOR);
+	autowidth(tempLabel);
+	tempLabel->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
+	tempLabel->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
+	scrollPanel->AddChild(tempLabel);
+	scrollPanel->AddChild(tptmpEnabled);
+
+	currentY += 20;
+	tptmpAutoUpdate = new ui::Checkbox(ui::Point(8, currentY), ui::Point(Size.X - 108, 16), "Auto-update TPTMP on startup", "");
+	tptmpAutoUpdate->SetActionCallback({[this] { c->SetTptmpAutoUpdate(tptmpAutoUpdate->GetChecked()); }});
+	scrollPanel->AddChild(tptmpAutoUpdate);
+
+	auto *updateTptmpBtn = new ui::Button(ui::Point(Size.X - 95, currentY), ui::Point(80, 16), "Update Now");
+	updateTptmpBtn->SetActionCallback({[this] { c->UpdateTptmpNow(); }});
+	scrollPanel->AddChild(updateTptmpBtn);
+
+	currentY += 12;
+	tempLabel = new ui::Label(ui::Point(tptmpAutoUpdate->Position.X + 12, currentY), ui::Point(1, 16),
+		"- Downloads latest tptmp.lua from GitHub.");
+	tempLabel->SetTextColour(CHECKBOX_SUBTEXT_COLOR);
+	autowidth(tempLabel);
+	tempLabel->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
+	tempLabel->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
+	scrollPanel->AddChild(tempLabel);
+
 	// ------------------
 	/* currentY += 20;
 	soundEnabled = new ui::Checkbox(ui::Point(8, currentY), ui::Point(1, 16), "Sound", "");
@@ -230,6 +297,10 @@ void ModOptionsView::NotifySettingsChanged(OptionsModel * sender) {
     dimGlowMode->SetChecked(sender->GetDimGlowMode());
 	drawingFrqLimit->SetOption(sender->GetDrawingFrequencyLimit());
 	fasterRenderer->SetChecked(sender->GetFasterRenderer());
+	cracker1000Elements->SetChecked(sender->GetCracker1000Elements());
+	cracker1000CrMenu->SetChecked(sender->GetCracker1000CrMenu());
+	tptmpEnabled->SetChecked(sender->GetTptmpEnabled());
+	tptmpAutoUpdate->SetChecked(sender->GetTptmpAutoUpdate());
 	//soundEnabled->SetChecked(sender->GetSoundEnabled()); *ULTIMATA97*
 }
 

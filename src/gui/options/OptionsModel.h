@@ -97,6 +97,15 @@ public:
 	void SetFasterRenderer(bool enabled);
 	bool GetSoundEnabled();
 	void SetSoundEnabled(bool enabled);
+	bool GetCracker1000Elements();
+	void SetCracker1000Elements(bool enabled);
+	bool GetCracker1000CrMenu();
+	void SetCracker1000CrMenu(bool enabled);
+	bool GetTptmpEnabled();
+	void SetTptmpEnabled(bool enabled);
+	bool GetTptmpAutoUpdate();
+	void SetTptmpAutoUpdate(bool enabled);
+	void UpdateTptmpNow();
 	bool GetMomentumScroll();
 	void SetMomentumScroll(bool momentumScroll);
 	bool GetRedirectStd();

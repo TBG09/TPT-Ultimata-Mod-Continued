@@ -2,6 +2,8 @@
 #include "graphics/Graphics.h"
 #include "graphics/VideoBuffer.h"
 #include "Favorite.h"
+#include "simulation/SimulationData.h"
+#include "simulation/ElementClasses.h"
 #include <SDL.h>
 
 ToolButton::ToolButton(ui::Point position, ui::Point size, String text, ByteString toolIdentifier, String toolTip):
@@ -63,6 +65,18 @@ void ToolButton::Draw(const ui::Point& screenPos)
 	else
 	{
 		g->BlendFilledRect(RectSized(screenPos + Vec2{ 2, 2 }, Size - Vec2{ 4, 4 }), Appearance.BackgroundInactive);
+	}
+
+	{
+		auto &sd = SimulationData::CRef();
+		for (int id = PT_FNTC; id <= PT_CR_ALUM; ++id)
+		{
+			if (sd.elements[id].Identifier == toolIdentifier)
+			{
+				g->BlendRect(RectSized(screenPos + Vec2{ 2, 2 }, Size - Vec2{ 4, 4 }), 0x8300FF_rgb .WithAlpha(255));
+				break;
+			}
+		}
 	}
 
 	if (isMouseInside && currentSelection == -1)
