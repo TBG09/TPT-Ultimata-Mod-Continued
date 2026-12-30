@@ -49,6 +49,22 @@ namespace ui
 
 		Icon icon;
 
+		static ui::Colour DefaultBackgroundHover;
+		static ui::Colour DefaultBackgroundInactive;
+		static ui::Colour DefaultBackgroundActive;
+		static ui::Colour DefaultBackgroundDisabled;
+
+		static ui::Colour DefaultTextHover;
+		static ui::Colour DefaultTextInactive;
+		static ui::Colour DefaultTextActive;
+		static ui::Colour DefaultTextDisabled;
+
+		static ui::Colour DefaultBorderHover;
+		static ui::Colour DefaultBorderInactive;
+		static ui::Colour DefaultBorderActive;
+		static ui::Colour DefaultBorderFavorite;
+		static ui::Colour DefaultBorderDisabled;
+
 		VideoBuffer const *GetTexture();
 		void SetTexture(std::unique_ptr<VideoBuffer> texture);
 

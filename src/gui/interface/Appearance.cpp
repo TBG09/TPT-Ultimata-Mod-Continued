@@ -5,27 +5,43 @@
 
 namespace ui
 {
+	ui::Colour Appearance::DefaultBackgroundHover = 0x141414_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBackgroundInactive = 0x000000_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBackgroundActive = 0xFFFFFF_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBackgroundDisabled = 0x0A0A0A_rgb .WithAlpha(0xFF);
+
+	ui::Colour Appearance::DefaultTextHover = 0xFFFFFF_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultTextInactive = 0xFFFFFF_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultTextActive = 0x000000_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultTextDisabled = 0x646464_rgb .WithAlpha(0xFF);
+
+	ui::Colour Appearance::DefaultBorderHover = 0xFFFFFF_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBorderInactive = 0x464646_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBorderActive = 0xEBEBEB_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBorderFavorite = 0xFFFF00_rgb .WithAlpha(0xFF);
+	ui::Colour Appearance::DefaultBorderDisabled = 0x646464_rgb .WithAlpha(0xFF);
+
 	Appearance::Appearance():
 		texture(nullptr),
 
 		VerticalAlign(AlignMiddle),
 		HorizontalAlign(AlignCentre),
 
-		BackgroundHover(0x141414_rgb .WithAlpha(0xFF)),
-		BackgroundInactive(0x000000_rgb .WithAlpha(0xFF)),
-		BackgroundActive(0xFFFFFF_rgb .WithAlpha(0xFF)),
-		BackgroundDisabled(0x0A0A0A_rgb .WithAlpha(0xFF)),
+		BackgroundHover(DefaultBackgroundHover),
+		BackgroundInactive(DefaultBackgroundInactive),
+		BackgroundActive(DefaultBackgroundActive),
+		BackgroundDisabled(DefaultBackgroundDisabled),
 
-		TextHover(0xFFFFFF_rgb .WithAlpha(0xFF)),
-		TextInactive(0xFFFFFF_rgb .WithAlpha(0xFF)),
-		TextActive(0x000000_rgb .WithAlpha(0xFF)),
-		TextDisabled(0x646464_rgb .WithAlpha(0xFF)),
+		TextHover(DefaultTextHover),
+		TextInactive(DefaultTextInactive),
+		TextActive(DefaultTextActive),
+		TextDisabled(DefaultTextDisabled),
 
-		BorderHover(0xFFFFFF_rgb .WithAlpha(0xFF)),
-		BorderInactive(0x464646_rgb .WithAlpha(0xFF)),
-		BorderActive(0xEBEBEB_rgb .WithAlpha(0xFF)),
-		BorderFavorite(0xFFFF00_rgb .WithAlpha(0xFF)),
-		BorderDisabled(0x646464_rgb .WithAlpha(0xFF)),
+		BorderHover(DefaultBorderHover),
+		BorderInactive(DefaultBorderInactive),
+		BorderActive(DefaultBorderActive),
+		BorderFavorite(DefaultBorderFavorite),
+		BorderDisabled(DefaultBorderDisabled),
 
 		Margin(1, 4),
 		Border(1),

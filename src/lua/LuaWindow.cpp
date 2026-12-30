@@ -1,4 +1,5 @@
 #include "LuaWindow.h"
+#include "gui/options/ThemeManager.h"
 #include "LuaScriptInterface.h"
 #include "LuaButton.h"
 #include "LuaLabel.h"
@@ -63,7 +64,7 @@ LuaWindow::LuaWindow(lua_State *L)
 		void OnDraw() override
 		{
 			Graphics * g = ui::Engine::Ref().g;
-			g->DrawFilledRect(RectSized(Position - Vec2{ 1, 1 }, Size + Vec2{ 2, 2 }), 0x000000_rgb);
+			g->DrawFilledRect(RectSized(Position - Vec2{ 1, 1 }, Size + Vec2{ 2, 2 }), ThemeManager::Current().CrMenuBackground.NoAlpha());
 			g->DrawRect(RectSized(Position, Size), 0xFFFFFF_rgb);
 			luaWindow->triggerOnDraw();
 		}

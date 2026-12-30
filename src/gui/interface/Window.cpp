@@ -12,6 +12,8 @@
 
 using namespace ui;
 
+int Window::TouchHitboxPadding = 0;
+
 Window::Window(Point _position, Point _size):
 	Position(_position),
 	Size(_size),
@@ -493,10 +495,10 @@ void Window::DoMouseMove(int x_, int y_, int dx, int dy)
 
 			Components[i]->OnMouseMoved(local.X, local.Y);
 
-			if (local.X >= 0 &&
-			    local.Y >= 0 &&
-			    local.X < Components[i]->Size.X &&
-			    local.Y < Components[i]->Size.Y && !halt)
+			if (local.X >= -TouchHitboxPadding &&
+			    local.Y >= -TouchHitboxPadding &&
+			    local.X < Components[i]->Size.X + TouchHitboxPadding &&
+			    local.Y < Components[i]->Size.Y + TouchHitboxPadding && !halt)
 			{
 				// entering?
 				if (!Components[i]->MouseInside)
@@ -536,7 +538,7 @@ void Window::DoMouseUp(int x_, int y_, unsigned button)
 	{
 		if (Components[i]->Enabled && Components[i]->Visible)
 		{
-			if (Components[i]->MouseDownInside && x >= Components[i]->Position.X && y >= Components[i]->Position.Y && x < Components[i]->Position.X + Components[i]->Size.X && y < Components[i]->Position.Y + Components[i]->Size.Y)
+			if (Components[i]->MouseDownInside && x >= Components[i]->Position.X - TouchHitboxPadding && y >= Components[i]->Position.Y - TouchHitboxPadding && x < Components[i]->Position.X + Components[i]->Size.X + TouchHitboxPadding && y < Components[i]->Position.Y + Components[i]->Size.Y + TouchHitboxPadding)
 			{
 				Components[i]->OnMouseClick(x - Components[i]->Position.X, y - Components[i]->Position.Y, button);
 				break;

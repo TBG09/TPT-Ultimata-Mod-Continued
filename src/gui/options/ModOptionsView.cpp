@@ -2,6 +2,7 @@
 
 #include "OptionsController.h"
 #include "OptionsModel.h"
+#include "UISettingsView.h"
 #include <cstring>
 
 #include <cstdio>
@@ -41,7 +42,7 @@ ModOptionsView::ModOptionsView() { // Originally 320, 340
 		virtual ~Separator(){}
 
 		void Draw(const ui::Point& screenPos) override {
-			GetGraphics()->BlendRect(RectSized(screenPos, Size), RGBA(255, 255, 255, 180));
+			GetGraphics()->BlendRect(RectSized(screenPos, Size), style::Colour::InactiveBorder);
 		}		
 	};
 	
@@ -243,22 +244,11 @@ ModOptionsView::ModOptionsView() { // Originally 320, 340
 	scrollPanel->AddChild(tptmpEnabled);
 
 	currentY += 20;
-	tptmpAutoUpdate = new ui::Checkbox(ui::Point(8, currentY), ui::Point(Size.X - 108, 16), "Auto-update TPTMP on startup", "");
-	tptmpAutoUpdate->SetActionCallback({[this] { c->SetTptmpAutoUpdate(tptmpAutoUpdate->GetChecked()); }});
-	scrollPanel->AddChild(tptmpAutoUpdate);
-
-	auto *updateTptmpBtn = new ui::Button(ui::Point(Size.X - 95, currentY), ui::Point(80, 16), "Update Now");
-	updateTptmpBtn->SetActionCallback({[this] { c->UpdateTptmpNow(); }});
-	scrollPanel->AddChild(updateTptmpBtn);
-
-	currentY += 12;
-	tempLabel = new ui::Label(ui::Point(tptmpAutoUpdate->Position.X + 12, currentY), ui::Point(1, 16),
-		"- Downloads latest tptmp.lua from GitHub.");
-	tempLabel->SetTextColour(CHECKBOX_SUBTEXT_COLOR);
-	autowidth(tempLabel);
-	tempLabel->Appearance.HorizontalAlign = ui::Appearance::AlignLeft;
-	tempLabel->Appearance.VerticalAlign = ui::Appearance::AlignMiddle;
-	scrollPanel->AddChild(tempLabel);
+	auto *uiSettingsBtn = new ui::Button(ui::Point(8, currentY), ui::Point(Size.X - 24, 16), "UI Settings / Theme...");
+	uiSettingsBtn->SetActionCallback({ [] {
+		ui::Engine::Ref().ShowWindow(new UISettingsView());
+	} });
+	scrollPanel->AddChild(uiSettingsBtn);
 
 	// ------------------
 	/* currentY += 20;
@@ -300,7 +290,6 @@ void ModOptionsView::NotifySettingsChanged(OptionsModel * sender) {
 	cracker1000Elements->SetChecked(sender->GetCracker1000Elements());
 	cracker1000CrMenu->SetChecked(sender->GetCracker1000CrMenu());
 	tptmpEnabled->SetChecked(sender->GetTptmpEnabled());
-	tptmpAutoUpdate->SetChecked(sender->GetTptmpAutoUpdate());
 	//soundEnabled->SetChecked(sender->GetSoundEnabled()); *ULTIMATA97*
 }
 

@@ -26,7 +26,6 @@ class ModOptionsView: public OptionsView {
 	ui::Checkbox * cracker1000Elements;
 	ui::Checkbox * cracker1000CrMenu;
 	ui::Checkbox * tptmpEnabled;
-	ui::Checkbox * tptmpAutoUpdate;
 
 	ui::ScrollPanel * scrollPanel;
 public:

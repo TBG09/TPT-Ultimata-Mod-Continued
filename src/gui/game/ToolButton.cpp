@@ -2,6 +2,7 @@
 #include "graphics/Graphics.h"
 #include "graphics/VideoBuffer.h"
 #include "Favorite.h"
+#include "gui/options/ThemeManager.h"
 #include "simulation/SimulationData.h"
 #include "simulation/ElementClasses.h"
 #include <SDL.h>
@@ -73,7 +74,7 @@ void ToolButton::Draw(const ui::Point& screenPos)
 		{
 			if (sd.elements[id].Identifier == toolIdentifier)
 			{
-				g->BlendRect(RectSized(screenPos + Vec2{ 2, 2 }, Size - Vec2{ 4, 4 }), 0x8300FF_rgb .WithAlpha(255));
+				g->BlendRect(RectSized(screenPos + Vec2{ 2, 2 }, Size - Vec2{ 4, 4 }), ThemeManager::Current().Cracker1000Outline);
 				break;
 			}
 		}
@@ -82,6 +83,18 @@ void ToolButton::Draw(const ui::Point& screenPos)
 	if (isMouseInside && currentSelection == -1)
 	{
 		g->BlendRect(RectSized(screenPos, Size), Appearance.BorderActive);
+	}
+	else if (currentSelection == 0)
+	{
+		g->BlendRect(RectSized(screenPos, Size), ThemeManager::Current().SelectedLeft);
+	}
+	else if (currentSelection == 1)
+	{
+		g->BlendRect(RectSized(screenPos, Size), ThemeManager::Current().SelectedRight);
+	}
+	else if (currentSelection == 2)
+	{
+		g->BlendRect(RectSized(screenPos, Size), ThemeManager::Current().SelectedMiddle);
 	}
 	else
 	{

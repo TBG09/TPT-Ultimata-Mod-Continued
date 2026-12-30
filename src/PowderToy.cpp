@@ -16,6 +16,7 @@
 #include "common/tpt-rand.h"
 #include "gui/game/Favorite.h"
 #include "gui/Style.h"
+#include "gui/options/ThemeManager.h"
 #include "gui/game/GameController.h"
 #include "gui/game/GameView.h"
 #include "gui/game/IntroText.h"
@@ -383,6 +384,7 @@ int Main(int argc, char *argv[])
 	}
 	// We're now in the correct directory, time to get prefs.
 	explicitSingletons->globalPrefs = std::make_unique<GlobalPrefs>();
+	ThemeManager::LoadFromPrefs();
 
 	auto &prefs = GlobalPrefs::Ref();
 

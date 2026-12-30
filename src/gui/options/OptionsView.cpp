@@ -850,8 +850,8 @@ void VanillaOptionsView::OnTick()
 void OptionsView::OnDraw()
 {
 	Graphics * g = GetGraphics();
-	g->DrawFilledRect(RectSized(Position - Vec2{ 1, 1 }, Size + Vec2{ 2, 2 }), 0x000000_rgb);
-	g->DrawRect(RectSized(Position, Size), 0xFFFFFF_rgb);
+	g->DrawFilledRect(RectSized(Position - Vec2{ 1, 1 }, Size + Vec2{ 2, 2 }), style::Colour::InactiveBackground.NoAlpha());
+	g->DrawRect(RectSized(Position, Size), style::Colour::ActiveBorder.NoAlpha());
 }
 
 void OptionsView::OnTryExit(ExitMethod method) {

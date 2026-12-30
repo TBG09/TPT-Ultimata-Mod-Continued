@@ -1,4 +1,5 @@
 #include "ConsoleView.h"
+#include "gui/Style.h"
 #include "ConsoleController.h"
 #include "ConsoleModel.h"
 #include "graphics/Graphics.h"
@@ -111,8 +112,8 @@ void ConsoleView::NotifyCurrentCommandChanged(ConsoleModel * sender)
 void ConsoleView::OnDraw()
 {
 	Graphics * g = GetGraphics();
-	g->BlendFilledRect(RectSized(Position, Size), 0x000000_rgb .WithAlpha(110));
-	g->BlendLine(Position + Vec2{ 0, Size.Y-16 }, Position + Size - Vec2{ 0, 16 }, 0xFFFFFF_rgb .WithAlpha(160));
+	g->BlendFilledRect(RectSized(Position, Size), style::Colour::InactiveBackground.NoAlpha().WithAlpha(160));
+	g->BlendLine(Position + Vec2{ 0, Size.Y-16 }, Position + Size - Vec2{ 0, 16 }, style::Colour::ActiveBorder.NoAlpha().WithAlpha(180));
 	g->BlendLine(Position + Vec2{ 0, Size.Y }, Position + Size, 0xFFFFFF_rgb .WithAlpha(200));
 }
 

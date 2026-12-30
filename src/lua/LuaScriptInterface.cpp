@@ -191,51 +191,6 @@ LuaScriptInterface::LuaScriptInterface(GameController *newGameController, GameMo
 		throw std::runtime_error(ByteString("failed to load built-in compat: ") + tpt_lua_toByteString(L, -1));
 	}
 
-	static const char *tptmpUpdaterLua = R"lua(
-local _tptmp_req = nil
-local _tptmp_notify = false
-local function _tptmp_tick()
-	if not _tptmp_req then return end
-	local status = _tptmp_req:status()
-	if status == "running" then return end
-	local body, code = _tptmp_req:finish()
-	_tptmp_req = nil
-	event.unregister(event.tick, _tptmp_tick)
-	if code == 200 and body and #body > 1000 then
-		body = body:gsub("local pos_x, pos_y, width, height = 613, 136, 15, 15", "local pos_x, pos_y, width, height = 615, 136, 15, 15")
-		body = body:gsub("pos_y = 392 %- 16 %* tpt%.num_menus%(%) %- %(not tpt%.version%.jacob1s_mod and 16 or 0%)", "pos_y = 91")
-		local existing = nil
-		local rf = io.open("multiplayer.lua", "rb")
-		if rf then
-			existing = rf:read("*a")
-			rf:close()
-		end
-		if existing ~= body then
-			local wf = io.open("multiplayer.lua", "wb")
-			if wf then
-				wf:write(body)
-				wf:close()
-				if tpt and tpt.log then tpt.log("TPTMP updated! Restart to load the new version.") end
-			end
-		elseif _tptmp_notify then
-			if tpt and tpt.log then tpt.log("TPTMP is already up to date.") end
-		end
-	elseif _tptmp_notify then
-		if tpt and tpt.log then tpt.log("TPTMP update check failed (HTTP " .. tostring(code) .. ").") end
-	end
-end
-function _ultimata_update_tptmp(notify)
-	if _tptmp_req or not http or not http.get then return end
-	_tptmp_notify = notify and true or false
-	_tptmp_req = http.get("https://github.com/The-Powder-Toy/tptmp/releases/latest/download/tptmp.lua")
-	event.register(event.tick, _tptmp_tick)
-end
-)lua";
-	if (luaL_loadstring(L, tptmpUpdaterLua) || tpt_lua_pcall(L, 0, 0, 0, eventTraitInterface))
-	{
-		fprintf(stderr, "failed to init TPTMP updater: %s\n", tpt_lua_toByteString(L, -1).c_str());
-		lua_pop(L, 1);
-	}
 	if (GlobalPrefs::Ref().Get("tptmp.enabled", true))
 	{
 		if (!Platform::FileExists("multiplayer.lua"))
@@ -247,13 +202,6 @@ end
 		{
 			fprintf(stderr, "failed to load multiplayer.lua: %s\n", tpt_lua_toByteString(L, -1).c_str());
 			lua_pop(L, 1);
-		}
-		if (GlobalPrefs::Ref().Get("tptmp.autoupdate", true))
-		{
-			if (luaL_loadstring(L, "_ultimata_update_tptmp(false)") || tpt_lua_pcall(L, 0, 0, 0, eventTraitInterface))
-			{
-				lua_pop(L, 1);
-			}
 		}
 	}
 	auto scriptSpan = script_lua.AsCharSpan();
