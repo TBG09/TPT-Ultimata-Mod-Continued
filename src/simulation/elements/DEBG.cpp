@@ -106,8 +106,18 @@ static int update(UPDATE_FUNC_ARGS) {
 	return 0;
 }
 
+const std::vector<float> *Element_DEBG_get_voltages(int i) {
+	auto it = DEBG_DATA::data.find(i);
+	return it != DEBG_DATA::data.end() ? &it->second.prev_voltages : nullptr;
+}
+
+const std::vector<float> *Element_DEBG_get_currents(int i) {
+	auto it = DEBG_DATA::data.find(i);
+	return it != DEBG_DATA::data.end() ? &it->second.prev_currents : nullptr;
+}
+
 static int graphics(GRAPHICS_FUNC_ARGS) {
-	// TODO: drawtext/draw_line unavailable via const RendererSettings* in GraphicsFuncContext
+	// Debug overlays are rendered in Renderer::draw_other().
 	(void)gfctx;
 	return 0;
 }

@@ -19,8 +19,12 @@
 #include "simulation/vehicles/cybertruck.h"
 #include "simulation/vehicles/horse.h"
 #include "simulation/quantum/def.h"
+#include "simulation/circuits/circuits.h"
+#include "simulation/circuits/framework.h"
 
 int Element_QLOG_find_ion(const Particle *parts, const int photons[YRES][XRES], const int pmap[YRES][XRES], int i);
+const std::vector<float> *Element_DEBG_get_voltages(int i);
+const std::vector<float> *Element_DEBG_get_currents(int i);
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1080,6 +1084,48 @@ void Renderer::draw_other() // EMP effect
 				BlendPixel({ int(p.x) + 1, int(p.y) }, RGBA(cr, cg, cb, 255));
 			}
 			break;
+		case PT_DEBG:
+		{
+			int nx = int(p.x + 0.5f), ny = int(p.y + 0.5f);
+			if (p.tmp == 1)
+			{
+				if (ny >= 0 && ny < YRES && nx >= 0 && nx < XRES)
+					BlendText({ nx, ny - 5 }, String::Build("ID: ", sim->faraday_map[ny / CELL][nx / CELL]), 0xFFFFFF_rgb .WithAlpha(255));
+			}
+			else if (p.tmp == 2)
+			{
+				int tx = std::clamp(mousePos.X, 0, XRES - 1);
+				int ty = std::clamp(mousePos.Y, 0, YRES - 1);
+				BlendText({ nx, ny }, String::Build(all_circuits.size(), circuit_map[ID(sim->photons[ty][tx])] != nullptr ? 1 : 0), 0xFFFFFF_rgb .WithAlpha(255));
+				int y = ny + 12;
+				for (auto c : all_circuits)
+				{
+					BlendText({ nx, y }, String::Build("Branches: ", c->branch_cache_size()), 0xFFFFFF_rgb .WithAlpha(255));
+					y += 12;
+				}
+			}
+			else if (p.tmp == 3)
+			{
+				const auto *voltages = Element_DEBG_get_voltages(idx);
+				const auto *currents = Element_DEBG_get_currents(idx);
+				if (voltages && currents)
+				{
+					int sx = nx, sy1 = ny, sy2 = ny;
+					for (size_t j = 0; j < currents->size() && j < voltages->size(); ++j)
+					{
+						int cx = nx + int(j) + 1;
+						int cy1 = ny - int((*voltages)[j] * 10);
+						int cy2 = ny - int((*currents)[j] * 100);
+						DrawLine({ sx + 10, sy1 - 10 }, { cx, cy1 - 10 }, 0xFF0000_rgb);
+						DrawLine({ sx + 10, sy2 - 10 }, { cx, cy2 - 10 }, 0xFFFF00_rgb);
+						sx = cx;
+						sy1 = cy1;
+						sy2 = cy2;
+					}
+				}
+			}
+			break;
+		}
 		default:
 			break;
 		}
