@@ -625,6 +625,8 @@ end
 
 function clicktomsg()
 if tpt.mousex >389 and tpt.mousex < 528 and tpt.mousey > 365 and tpt.mousey < 379 then
+event.unregister(event.mousedown, clicktomsg)
+event.unregister(event.tick, showmotdnot)
 open()
 return false
 end
@@ -638,7 +640,7 @@ else
 tpt.fillrect(390,365,138,14,255,255,0,20)
 end
 tpt.drawrect(390,365,138,14,255,255,0,255)
-tpt.drawrect(418,408,51,14,255-ar,255-ag,255-ab,255)
+tpt.drawrect(418,428,51,14,255-ar,255-ag,255-ab,255)
 gfx.drawText(395,369,"New message, click to view.",245,225,0,255)
 end
 
@@ -8116,7 +8118,7 @@ function MaticzplNotifications.DrawNotifications()
     end
 
     local posX = 572
-    local posY = 415
+    local posY = 435
     if tpt.version.jacob1s_mod ~= nil then
         posX = 584
     end
@@ -8132,14 +8134,14 @@ function MaticzplNotifications.DrawNotifications()
     local nw,nh = gfx.textSize(tpt.get_name())
     
     if nw > 58 then
-        gfx.fillRect(507,409,72,13,0,0,0,150)            
+        gfx.fillRect(507,429,72,13,0,0,0,150)            
     end
     if number == 0 then
         gfx.fillCircle(posX,posY,5,5,50,50,50)
         gfx.fillCircle(posX,posY,4,4,60,60,60)
         gfx.drawText(posX + 1 -(w / 2),posY + 2 -(h / 2),number,128,128,128)
 		    if warning == 1 then
-gfx.drawText(570,412,"X",255,0,0,255)
+gfx.drawText(570,432,"X",255,0,0,255)
 end
         return
     end
@@ -8170,7 +8172,7 @@ end
 
 function MaticzplNotifications.Mouse(x,y,dx,dy)
     local posX = 572
-    local posY = 415
+    local posY = 435
     if tpt.version.jacob1s_mod ~= nil then
         posX = 585
     end
