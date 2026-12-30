@@ -285,6 +285,45 @@ int Element_EXFN_draw_beam(GRAPHICS_FUNC_ARGS) {
 	return 0;
 }
 
+void Element_EXFN_collect_beam_pixels(const RenderableSimulation *sim, const Particle *cpart, void (*emit)(void *ctx, int x, int y, int r, int g, int b, int a), void *ctx) {
+	int r, g, b;
+	if (cpart->tmp2 == 0) { r = 84; g = 127; b = 255; }
+	else                  { r = 255; g = 152; b = 84; }
+
+	int period = cpart->flags * 4;
+	if (cpart->life <= 0 || period <= 0)
+		return;
+
+	int spawndx, spawndy, initx, inity, dir;
+	EXFN_DATA::set_directions(spawndx, spawndy, initx, inity, dir, cpart->x, cpart->y, cpart->tmp);
+
+	while (initx >= 0 && inity >= 0 && initx < XRES && inity < YRES) {
+		int r2 = sim->pmap[inity][initx];
+		if (r2 && (SimulationData::CRef().elements[TYP(r2)].Properties & TYPE_SOLID) && TYP(r2) != 45 && TYP(r2) != 196)
+			break;
+
+		int direction_multiplier = cpart->tmp2 == 0 ? 1 : -1;
+		int delta = initx - cpart->x;
+		int delta_reverse = inity - cpart->y;
+		if (dir == EXFN_DATA::RIGHT || dir == EXFN_DATA::BOTTOM)
+			direction_multiplier *= -1;
+		if (EXFN_DATA::is_up(dir)) {
+			delta = inity - cpart->y;
+			delta_reverse = initx - cpart->x;
+		}
+
+		if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, sim->timer, 0, cpart->tmp3))
+			emit(ctx, initx, inity, r, g, b, 255);
+		if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta, direction_multiplier, sim->timer, period / 3, cpart->tmp3))
+			emit(ctx, initx, inity, r, g, b, 80);
+		if (EXFN_DATA::is_part_of_wave(cpart->flags, period, delta_reverse, direction_multiplier, sim->timer, 0, cpart->tmp3))
+			emit(ctx, initx, inity, r, g, b, 80);
+
+		initx += spawndx;
+		inity += spawndy;
+	}
+}
+
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	if (cpart->life > 0) { // Brighten color if powered
 		*colb *= 2;

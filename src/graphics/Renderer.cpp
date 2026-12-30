@@ -25,6 +25,7 @@
 int Element_QLOG_find_ion(const Particle *parts, const int photons[YRES][XRES], const int pmap[YRES][XRES], int i);
 const std::vector<float> *Element_DEBG_get_voltages(int i);
 const std::vector<float> *Element_DEBG_get_currents(int i);
+void Element_EXFN_collect_beam_pixels(const RenderableSimulation *sim, const Particle *cpart, void (*emit)(void *ctx, int x, int y, int r, int g, int b, int a), void *ctx);
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1126,6 +1127,12 @@ void Renderer::draw_other() // EMP effect
 			}
 			break;
 		}
+		case PT_EXFN:
+			Element_EXFN_collect_beam_pixels(sim, &p, [](void *ctx, int x, int y, int r, int g, int b, int a) {
+				auto *ren = static_cast<Renderer *>(ctx);
+				ren->AddPixel({ x, y }, RGBA(r, g, b, a));
+			}, this);
+			break;
 		default:
 			break;
 		}
