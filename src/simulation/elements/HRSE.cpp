@@ -266,8 +266,6 @@ static int update(UPDATE_FUNC_ARGS) {
 
 static int graphics(GRAPHICS_FUNC_ARGS) {
 	*colr = *colg = *colb = 255;
-	// TODO: draw_horse requires Renderer* unavailable in GraphicsFuncContext
-	(void)gfctx;
 	return 0;
 }
 

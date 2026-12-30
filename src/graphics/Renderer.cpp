@@ -17,6 +17,7 @@
 #include "simulation/elements/SOAP.h"
 #include "simulation/FixedUtils.h"
 #include "simulation/vehicles/cybertruck.h"
+#include "simulation/vehicles/horse.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -1020,6 +1021,9 @@ void Renderer::draw_other() // EMP effect
 		{
 		case PT_CYTK:
 			draw_cybertruck(this, const_cast<Particle *>(&p), FROM_FIXED(p.tmp3, sd.elements[PT_CYTK].FixedMultiplier));
+			break;
+		case PT_HRSE:
+			draw_horse(this, const_cast<Particle *>(&p), p.vx, p.vy);
 			break;
 		default:
 			break;
