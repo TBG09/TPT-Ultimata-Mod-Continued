@@ -1821,6 +1821,9 @@ local barval = MANAGER.getsetting("CRK","barval")
 local barlength = "1"
 local uival = "1"
 local frameCount,colourRED,colourGRN,colourBLU = 0,0,0,0
+ar = ar or 131
+ag = ag or 0
+ab = ab or 255
 function theme()
 if true then return end
 if tonumber(specialmsgval) == 1 then
