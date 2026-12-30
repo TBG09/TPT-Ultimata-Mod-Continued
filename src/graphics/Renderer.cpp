@@ -1069,6 +1069,17 @@ void Renderer::draw_other() // EMP effect
 				BlendFilledEllipse({ int(p.x), int(p.y) }, { 2, 2 }, RGBA(191, 228, 255, 255));
 			}
 			break;
+		case PT_BEE:
+			if (p.tmp2 == 2) // Queen bee is fatter by 1 px
+			{
+				auto col = sd.elements[PT_BEE].Colour;
+				float scale = (float(p.dcolour) + 1.0f) / 6.0f;
+				int cr = std::clamp(int(col.Red * scale), 0, 255);
+				int cg = std::clamp(int(col.Green * scale), 0, 255);
+				int cb = std::clamp(int(col.Blue * scale), 0, 255);
+				BlendPixel({ int(p.x) + 1, int(p.y) }, RGBA(cr, cg, cb, 255));
+			}
+			break;
 		default:
 			break;
 		}

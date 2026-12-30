@@ -329,9 +329,6 @@ static int graphics(GRAPHICS_FUNC_ARGS) {
 	*colg *= ((float)cpart->dcolour + 1) / 6;
 	*colb *= ((float)cpart->dcolour + 1) / 6;
 
-	if (cpart->tmp2 == 2) // Queen bee is fatter by 1 px
-	{
-		// TODO: drawrect unavailable via const RendererSettings* in GraphicsFuncContext
-	}
+	// Queen bee 1px extension is rendered in Renderer::draw_other().
 	return 0;
 }
